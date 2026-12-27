@@ -1,0 +1,208 @@
+/*
+ * Copyright (c) 2026, Hannah Kullik
+ *
+ * Licensed under the BSD 3-Clause License (the "License"); you may not use this
+ * file except in compliance with the License. You may obtain a copy of the
+ * License in the root LICENSE file or at:
+ * https://opensource.org/licenses/BSD-3-Clause
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+package com.qrmusicbridge.ui.scanner
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.qrmusicbridge.data.TrackResolver
+import com.qrmusicbridge.domain.model.ResolutionResult
+import com.qrmusicbridge.domain.model.ResolvedTrack
+import com.qrmusicbridge.domain.model.ScanHistoryEntry
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class ScannerUiState(
+    val isResolving: Boolean = false,
+    val isTorchEnabled: Boolean = false,
+    val hasFlashUnit: Boolean = false,
+    val isHistorySheetOpen: Boolean = false,
+    val lastScanPulseId: Long = 0L,
+    val lastResolvedTrack: ResolvedTrack? = null,
+    val isLastScanRevealed: Boolean = false,
+    val history: List<ScanHistoryEntry> = emptyList(),
+)
+
+sealed interface ScannerMessage {
+    data object InvalidLink : ScannerMessage
+
+    data class NetworkError(val detail: String?) : ScannerMessage
+}
+
+sealed interface ScannerEvent {
+    data class LaunchPlayback(val url: String) : ScannerEvent
+
+    data class ShowSnackbar(val message: ScannerMessage) : ScannerEvent
+}
+
+/** Coordinates QR debouncing, resolution state, spoiler-free defaults, and scan history. */
+class ScannerViewModel(
+    private val trackResolver: TrackResolver,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val debounceWindowMs: Long = DEFAULT_DEBOUNCE_WINDOW_MS,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ScannerUiState())
+    val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<ScannerEvent>(extraBufferCapacity = 8)
+    val events: SharedFlow<ScannerEvent> = _events.asSharedFlow()
+
+    private var lastScannedRawValue: String? = null
+    private var lastScannedTimestampMs: Long = Long.MIN_VALUE
+    private var nextScanNumber: Int = 1
+
+    fun onQrDetected(rawValue: String) {
+        val candidate = rawValue.trim()
+        if (candidate.isEmpty()) {
+            return
+        }
+
+        val state = _uiState.value
+        if (state.isResolving || state.isHistorySheetOpen) {
+            return
+        }
+
+        val now = clock()
+        val elapsedMs = now - lastScannedTimestampMs
+        if (candidate == lastScannedRawValue && elapsedMs in 0 until debounceWindowMs) {
+            return
+        }
+
+        lastScannedRawValue = candidate
+        lastScannedTimestampMs = now
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isResolving = true) }
+
+            when (val result = trackResolver.resolve(candidate)) {
+                is ResolutionResult.Success -> {
+                    val scanNumber = nextScanNumber++
+                    val entry =
+                        ScanHistoryEntry(
+                            id = now + scanNumber,
+                            scanNumber = scanNumber,
+                            scannedAtMillis = now,
+                            track = result.track,
+                            isRevealed = false,
+                        )
+
+                    _uiState.update { current ->
+                        current.copy(
+                            isResolving = false,
+                            lastScanPulseId = current.lastScanPulseId + 1,
+                            lastResolvedTrack = result.track,
+                            // Always hide spoilers again whenever a new card is scanned.
+                            isLastScanRevealed = false,
+                            history = listOf(entry) + current.history,
+                        )
+                    }
+                    _events.emit(ScannerEvent.LaunchPlayback(result.track.playbackUrl))
+                }
+
+                is ResolutionResult.InvalidMusicLink -> {
+                    _uiState.update { it.copy(isResolving = false) }
+                    _events.emit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink))
+                }
+
+                is ResolutionResult.NetworkError -> {
+                    _uiState.update { it.copy(isResolving = false) }
+                    _events.emit(
+                        ScannerEvent.ShowSnackbar(ScannerMessage.NetworkError(result.message))
+                    )
+                }
+            }
+        }
+    }
+
+    fun onReplayLastScan() {
+        val track = _uiState.value.lastResolvedTrack ?: return
+        _events.tryEmit(ScannerEvent.LaunchPlayback(track.playbackUrl))
+    }
+
+    fun onRevealLastScan() {
+        if (_uiState.value.lastResolvedTrack == null) {
+            return
+        }
+        _uiState.update { it.copy(isLastScanRevealed = true) }
+    }
+
+    fun onHideLastScan() {
+        _uiState.update { it.copy(isLastScanRevealed = false) }
+    }
+
+    fun onOpenHistory() {
+        _uiState.update { it.copy(isHistorySheetOpen = true) }
+    }
+
+    fun onCloseHistory() {
+        _uiState.update { it.copy(isHistorySheetOpen = false) }
+    }
+
+    fun onToggleHistoryReveal(entryId: Long) {
+        _uiState.update { current ->
+            current.copy(
+                history =
+                    current.history.map { entry ->
+                        if (entry.id == entryId) {
+                            entry.copy(isRevealed = !entry.isRevealed)
+                        } else {
+                            entry
+                        }
+                    }
+            )
+        }
+    }
+
+    fun onReplayHistoryEntry(entryId: Long) {
+        val entry = _uiState.value.history.firstOrNull { it.id == entryId } ?: return
+        _events.tryEmit(ScannerEvent.LaunchPlayback(entry.track.playbackUrl))
+    }
+
+    fun onToggleTorch() {
+        _uiState.update { current ->
+            if (!current.hasFlashUnit) {
+                current
+            } else {
+                current.copy(isTorchEnabled = !current.isTorchEnabled)
+            }
+        }
+    }
+
+    fun onFlashAvailabilityChanged(hasFlash: Boolean) {
+        _uiState.update { current ->
+            current.copy(
+                hasFlashUnit = hasFlash,
+                isTorchEnabled = if (hasFlash) current.isTorchEnabled else false,
+            )
+        }
+    }
+
+    class Factory(private val trackResolver: TrackResolver) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(ScannerViewModel::class.java)) {
+                "Unknown ViewModel class: ${modelClass.name}"
+            }
+            return ScannerViewModel(trackResolver = trackResolver) as T
+        }
+    }
+
+    companion object {
+        const val DEFAULT_DEBOUNCE_WINDOW_MS = 5_000L
+    }
+}

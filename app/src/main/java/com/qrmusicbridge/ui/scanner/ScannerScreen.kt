@@ -1,0 +1,536 @@
+/*
+ * Copyright (c) 2026, Hannah Kullik
+ *
+ * Licensed under the BSD 3-Clause License (the "License"); you may not use this
+ * file except in compliance with the License. You may obtain a copy of the
+ * License in the root LICENSE file or at:
+ * https://opensource.org/licenses/BSD-3-Clause
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+package com.qrmusicbridge.ui.scanner
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qrmusicbridge.R
+import com.qrmusicbridge.camera.CameraPreview
+import com.qrmusicbridge.domain.model.MatchSource
+import com.qrmusicbridge.domain.model.ResolvedTrack
+import com.qrmusicbridge.playback.PlaybackLauncher
+import com.qrmusicbridge.ui.theme.ScrimColor
+import kotlinx.coroutines.delay
+
+@Composable
+fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLauncher) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    var showLaunchPulse by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.lastScanPulseId) {
+        if (uiState.lastScanPulseId > 0L) {
+            showLaunchPulse = true
+            delay(1_200L)
+            showLaunchPulse = false
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is ScannerEvent.LaunchPlayback -> {
+                    val launched = playbackLauncher.openTrack(event.url)
+                    if (!launched) {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.error_open_playback)
+                        )
+                    }
+                }
+
+                is ScannerEvent.ShowSnackbar -> {
+                    val text =
+                        when (val message = event.message) {
+                            ScannerMessage.InvalidLink ->
+                                context.getString(R.string.error_invalid_link)
+                            is ScannerMessage.NetworkError ->
+                                message.detail?.takeIf { it.isNotBlank() }
+                                    ?: context.getString(R.string.error_network)
+                        }
+                    snackbarHostState.showSnackbar(text)
+                }
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    ) { _ ->
+        CameraPermissionGate {
+            Box(modifier = Modifier.fillMaxSize()) {
+                CameraPreview(
+                    isTorchEnabled = uiState.isTorchEnabled,
+                    onQrDetected = viewModel::onQrDetected,
+                    onFlashAvailabilityChanged = viewModel::onFlashAvailabilityChanged,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                ScannerReticleOverlay(
+                    isResolving = uiState.isResolving,
+                    showLaunchPulse = showLaunchPulse,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                TopScannerBar(
+                    hasFlashUnit = uiState.hasFlashUnit,
+                    isTorchEnabled = uiState.isTorchEnabled,
+                    historyCount = uiState.history.size,
+                    onToggleTorch = viewModel::onToggleTorch,
+                    onOpenHistory = viewModel::onOpenHistory,
+                    modifier =
+                        Modifier.align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+
+                BottomStatusArea(
+                    isResolving = uiState.isResolving,
+                    lastTrack = uiState.lastResolvedTrack,
+                    isLastScanRevealed = uiState.isLastScanRevealed,
+                    onReplay = viewModel::onReplayLastScan,
+                    onReveal = viewModel::onRevealLastScan,
+                    onHide = viewModel::onHideLastScan,
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 20.dp),
+                )
+
+                if (uiState.isHistorySheetOpen) {
+                    ScanHistorySheet(
+                        entries = uiState.history,
+                        onToggleReveal = viewModel::onToggleHistoryReveal,
+                        onReplayEntry = viewModel::onReplayHistoryEntry,
+                        onDismiss = viewModel::onCloseHistory,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopScannerBar(
+    hasFlashUnit: Boolean,
+    isTorchEnabled: Boolean,
+    historyCount: Int,
+    onToggleTorch: () -> Unit,
+    onOpenHistory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasFlashUnit) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                shape = CircleShape,
+            ) {
+                IconButton(onClick = onToggleTorch) {
+                    val icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff
+                    val label = if (isTorchEnabled) R.string.torch_off else R.string.torch_on
+                    val tint =
+                        if (isTorchEnabled) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = stringResource(label),
+                        tint = tint,
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.size(48.dp))
+        }
+
+        Surface(
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+            shape = CircleShape,
+        ) {
+            IconButton(onClick = onOpenHistory) {
+                BadgedBox(
+                    badge = {
+                        if (historyCount > 0) {
+                            Badge(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ) {
+                                Text(text = historyCount.coerceAtMost(99).toString())
+                            }
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = stringResource(R.string.open_history),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScannerReticleOverlay(
+    isResolving: Boolean,
+    showLaunchPulse: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val targetColor =
+        when {
+            showLaunchPulse -> MaterialTheme.colorScheme.secondary
+            isResolving -> MaterialTheme.colorScheme.tertiary
+            else -> MaterialTheme.colorScheme.primary
+        }
+    val frameColor by
+        animateColorAsState(
+            targetValue = targetColor,
+            animationSpec = tween(durationMillis = 220),
+            label = "reticleColor",
+        )
+
+    Box(modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val boxSize = (size.minDimension * 0.64f).coerceAtMost(300.dp.toPx())
+            val left = (size.width - boxSize) / 2f
+            val top = (size.height - boxSize) / 2f - 28.dp.toPx()
+            val right = left + boxSize
+            val bottom = top + boxSize
+            val radius = 24.dp.toPx()
+
+            val fullPath = Path().apply { addRect(Rect(Offset.Zero, size)) }
+            val cutoutPath =
+                Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            rect = Rect(Offset(left, top), Size(boxSize, boxSize)),
+                            cornerRadius = CornerRadius(radius, radius),
+                        )
+                    )
+                }
+            val scrimPath = Path.combine(PathOperation.Difference, fullPath, cutoutPath)
+            drawPath(path = scrimPath, color = ScrimColor)
+
+            val bracketLen = 36.dp.toPx()
+            val strokeWidth = 4.dp.toPx()
+            val brackets =
+                listOf(
+                    Triple(
+                        Offset(left, top + bracketLen),
+                        Offset(left, top + radius),
+                        Offset(left + radius, top),
+                    ),
+                    Triple(
+                        Offset(right - bracketLen, top),
+                        Offset(right - radius, top),
+                        Offset(right, top + radius),
+                    ),
+                    Triple(
+                        Offset(right, bottom - bracketLen),
+                        Offset(right, bottom - radius),
+                        Offset(right - radius, bottom),
+                    ),
+                    Triple(
+                        Offset(left + bracketLen, bottom),
+                        Offset(left + radius, bottom),
+                        Offset(left, bottom - radius),
+                    ),
+                )
+
+            drawRoundRect(
+                color = frameColor.copy(alpha = 0.25f),
+                topLeft = Offset(left, top),
+                size = Size(boxSize, boxSize),
+                cornerRadius = CornerRadius(radius, radius),
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+
+            brackets.forEach { (start, corner, end) ->
+                val path =
+                    Path().apply {
+                        moveTo(start.x, start.y)
+                        lineTo(corner.x, corner.y)
+                        lineTo(end.x, end.y)
+                    }
+                drawPath(
+                    path = path,
+                    color = frameColor,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+
+            drawLine(
+                color = frameColor,
+                start = Offset(left + radius, top),
+                end = Offset(left + bracketLen, top),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = frameColor,
+                start = Offset(right, top + radius),
+                end = Offset(right, top + bracketLen),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = frameColor,
+                start = Offset(right - radius, bottom),
+                end = Offset(right - bracketLen, bottom),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = frameColor,
+                start = Offset(left, bottom - radius),
+                end = Offset(left, bottom - bracketLen),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        if (isResolving) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(bottom = 56.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.scanner_resolving),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomStatusArea(
+    isResolving: Boolean,
+    lastTrack: ResolvedTrack?,
+    isLastScanRevealed: Boolean,
+    onReplay: () -> Unit,
+    onReveal: () -> Unit,
+    onHide: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 4.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        if (lastTrack == null) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val hintRes = if (isResolving) R.string.scanner_resolving else R.string.scanner_hint
+                Text(
+                    text = stringResource(hintRes),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        } else {
+            val statusText =
+                when (lastTrack.matchSource) {
+                    MatchSource.YOUTUBE_MUSIC_DIRECT ->
+                        stringResource(R.string.status_launched_direct)
+                    MatchSource.YOUTUBE_MUSIC_SEARCH_FALLBACK ->
+                        stringResource(R.string.status_launched_search)
+                }
+            val dotColor =
+                if (lastTrack.matchSource == MatchSource.YOUTUBE_MUSIC_DIRECT) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.tertiary
+                }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier.size(8.dp).background(color = dotColor, shape = CircleShape)
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                if (isLastScanRevealed) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Text(
+                                text = lastTrack.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = lastTrack.artist ?: stringResource(R.string.unknown_artist),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.status_ready),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Button(
+                        onClick = onReplay,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(24.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = stringResource(R.string.action_replay))
+                    }
+
+                    if (isLastScanRevealed) {
+                        OutlinedButton(
+                            onClick = onHide,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(24.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VisibilityOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(R.string.action_hide))
+                        }
+                    } else {
+                        RevealHoldButton(
+                            onRevealConfirmed = onReveal,
+                            modifier = Modifier.weight(1.25f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QR Music Bridge</string>
+    <string name="camera_permission_title">Camera Access Needed</string>
+    <string name="camera_permission_rationale">Grant camera permission to scan QR codes from music game cards and play them in YouTube Music.</string>
+    <string name="camera_permission_grant">Allow Camera</string>
+    <string name="camera_permission_settings">Open App Settings</string>
+    <string name="torch_on">Turn flashlight on</string>
+    <string name="torch_off">Turn flashlight off</string>
+    <string name="open_history">Scan history</string>
+    <string name="scanner_hint">Point at a music card QR code</string>
+    <string name="scanner_resolving">Finding track…</string>
+    <string name="status_launched_direct">Track sent to YouTube Music</string>
+    <string name="status_launched_search">Opened search in YouTube Music</string>
+    <string name="status_ready">Ready for next card</string>
+    <string name="action_replay">Replay</string>
+    <string name="action_reveal_hold">Hold to Reveal</string>
+    <string name="action_hide">Hide</string>
+    <string name="reveal_dialog_title">Reveal last song?</string>
+    <string name="reveal_dialog_message">This will show the song title and artist on screen. Make sure players are ready to stop guessing.</string>
+    <string name="reveal_dialog_confirm">Reveal</string>
+    <string name="reveal_dialog_cancel">Cancel</string>
+    <string name="history_title">Scan History</string>
+    <string name="history_empty">No cards scanned yet.</string>
+    <string name="history_hidden_label">Tap row to reveal song</string>
+    <string name="history_match_direct">Direct match</string>
+    <string name="history_match_search">Search fallback</string>
+    <string name="error_invalid_link">Not a supported Spotify music link.</string>
+    <string name="error_network">Couldn\'t reach the music service. Try scanning again.</string>
+    <string name="error_open_playback">No app available to open YouTube Music links.</string>
+    <string name="unknown_artist">Unknown artist</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Physical game cards (such as Hitster) often encode http:// redirect URLs
+    that upgrade to https://open.spotify.com/track/... on the first hop.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
