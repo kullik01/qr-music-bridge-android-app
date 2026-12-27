@@ -10,18 +10,24 @@
  */
 package com.qrmusicbridge
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qrmusicbridge.ui.scanner.ScannerScreen
 import com.qrmusicbridge.ui.scanner.ScannerViewModel
 import com.qrmusicbridge.ui.theme.QrMusicBridgeTheme
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainActivity : ComponentActivity() {
+
+    private val sharedTextChannel = Channel<String>(capacity = Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,14 +37,38 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
 
+        if (savedInstanceState == null) {
+            extractSharedText(intent)?.let { sharedTextChannel.trySend(it) }
+        }
+
         val app = application as QrMusicBridgeApp
 
         setContent {
             QrMusicBridgeTheme {
                 val viewModel: ScannerViewModel =
                     viewModel(factory = ScannerViewModel.Factory(trackResolver = app.trackResolver))
+
+                LaunchedEffect(viewModel) {
+                    sharedTextChannel.receiveAsFlow().collect { text ->
+                        viewModel.onSharedTextReceived(text)
+                    }
+                }
+
                 ScannerScreen(viewModel = viewModel, playbackLauncher = app.playbackLauncher)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractSharedText(intent)?.let { sharedTextChannel.trySend(it) }
+    }
+
+    private fun extractSharedText(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") {
+            return null
+        }
+        return intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
     }
 }

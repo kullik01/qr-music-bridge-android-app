@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +52,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qrmusicbridge.R
+import com.qrmusicbridge.ui.theme.AppIcons
 import kotlinx.coroutines.launch
 
 /**
@@ -172,7 +171,7 @@ fun RevealHoldButton(
                     }
                 }
                 Icon(
-                    imageVector = Icons.Rounded.Visibility,
+                    imageVector = AppIcons.Visibility,
                     contentDescription = null,
                     tint = if (progress.value > 0f) primaryColor else labelColor,
                     modifier = Modifier.size(13.dp),

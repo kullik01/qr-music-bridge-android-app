@@ -29,12 +29,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FlashOff
-import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -43,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -65,7 +58,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +70,7 @@ import com.qrmusicbridge.camera.CameraPreview
 import com.qrmusicbridge.domain.model.MatchSource
 import com.qrmusicbridge.domain.model.ResolvedTrack
 import com.qrmusicbridge.playback.PlaybackLauncher
+import com.qrmusicbridge.ui.theme.AppIcons
 import com.qrmusicbridge.ui.theme.ScrimColor
 import kotlinx.coroutines.delay
 
@@ -83,6 +79,7 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     var showLaunchPulse by remember { mutableStateOf(false) }
 
@@ -97,6 +94,10 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
+                ScannerEvent.QrCaptured -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+
                 is ScannerEvent.LaunchPlayback -> {
                     val launched = playbackLauncher.openTrack(event.url)
                     if (!launched) {
@@ -121,10 +122,7 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { _ ->
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CameraPermissionGate {
             Box(modifier = Modifier.fillMaxSize()) {
                 CameraPreview(
@@ -175,6 +173,14 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier =
+                Modifier.align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 68.dp, start = 16.dp, end = 16.dp),
+        )
     }
 }
 
@@ -198,7 +204,7 @@ private fun TopScannerBar(
                 shape = CircleShape,
             ) {
                 IconButton(onClick = onToggleTorch) {
-                    val icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff
+                    val icon = if (isTorchEnabled) AppIcons.FlashOn else AppIcons.FlashOff
                     val label = if (isTorchEnabled) R.string.torch_off else R.string.torch_on
                     val tint =
                         if (isTorchEnabled) {
@@ -235,7 +241,7 @@ private fun TopScannerBar(
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.History,
+                        imageVector = AppIcons.History,
                         contentDescription = stringResource(R.string.open_history),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -501,7 +507,7 @@ private fun BottomStatusArea(
                         shape = RoundedCornerShape(24.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
+                            imageVector = AppIcons.PlayArrow,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -516,7 +522,7 @@ private fun BottomStatusArea(
                             shape = RoundedCornerShape(24.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.VisibilityOff,
+                                imageVector = AppIcons.VisibilityOff,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )

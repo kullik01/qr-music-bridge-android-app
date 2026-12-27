@@ -172,7 +172,10 @@ class ScannerViewModelTest {
         invalidVm.onQrDetected("not-a-music-link")
         advanceUntilIdle()
         assertFalse(invalidVm.uiState.value.isResolving)
-        assertEquals(listOf(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink)), invalidEvents)
+        assertEquals(
+            listOf(ScannerEvent.QrCaptured, ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink)),
+            invalidEvents,
+        )
         invalidJob.cancel()
 
         val errorResolver =
@@ -189,17 +192,87 @@ class ScannerViewModelTest {
         advanceUntilIdle()
         assertFalse(errorVm.uiState.value.isResolving)
         assertEquals(
-            listOf(ScannerEvent.ShowSnackbar(ScannerMessage.NetworkError("Spotify unreachable"))),
+            listOf(
+                ScannerEvent.QrCaptured,
+                ScannerEvent.ShowSnackbar(ScannerMessage.NetworkError("Spotify unreachable")),
+            ),
             errorEvents,
         )
         errorJob.cancel()
     }
 
+    @Test
+    fun onQrDetected_acceptedScanEmitsQrCapturedOnce_debouncedScanDoesNot() = runTest {
+        val resolver = CountingFakeResolver()
+        val viewModel =
+            ScannerViewModel(
+                trackResolver = resolver,
+                clock = { fakeClockMs },
+                debounceWindowMs = 5_000L,
+            )
+        val events = mutableListOf<ScannerEvent>()
+        val collectJob =
+            launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
+
+        viewModel.onQrDetected("https://open.spotify.com/track/1")
+        advanceUntilIdle()
+        fakeClockMs += 1_000L
+        viewModel.onQrDetected("https://open.spotify.com/track/1")
+        advanceUntilIdle()
+
+        assertEquals(1, events.count { it is ScannerEvent.QrCaptured })
+        assertTrue(events.first() is ScannerEvent.QrCaptured)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun onSharedTextReceived_extractsUrlClosesHistoryAndResolvesWithoutQrHaptic() = runTest {
+        val resolver = CountingFakeResolver()
+        val viewModel = ScannerViewModel(trackResolver = resolver, clock = { fakeClockMs })
+        val events = mutableListOf<ScannerEvent>()
+        val collectJob =
+            launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
+
+        viewModel.onOpenHistory()
+        viewModel.onSharedTextReceived(
+            "Check out this track! https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=xyz"
+        )
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isHistorySheetOpen)
+        assertFalse(viewModel.uiState.value.isLastScanRevealed)
+        assertEquals(
+            "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=xyz",
+            resolver.lastInput,
+        )
+        assertEquals(0, events.count { it is ScannerEvent.QrCaptured })
+        assertEquals(1, events.count { it is ScannerEvent.LaunchPlayback })
+        collectJob.cancel()
+    }
+
+    @Test
+    fun onSharedTextReceived_textWithoutUrl_emitsInvalidLinkSnackbar() = runTest {
+        val resolver = CountingFakeResolver()
+        val viewModel = ScannerViewModel(trackResolver = resolver, clock = { fakeClockMs })
+        val events = mutableListOf<ScannerEvent>()
+        val collectJob =
+            launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
+
+        viewModel.onSharedTextReceived("Plain text note without any link")
+        advanceUntilIdle()
+
+        assertEquals(0, resolver.callCount)
+        assertEquals(listOf(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink)), events)
+        collectJob.cancel()
+    }
+
     private class CountingFakeResolver : TrackResolver {
         var callCount = 0
+        var lastInput: String? = null
 
         override suspend fun resolve(rawQrValue: String): ResolutionResult {
             callCount++
+            lastInput = rawQrValue
             return ResolutionResult.Success(
                 ResolvedTrack(
                     playbackUrl = "https://music.youtube.com/watch?v=vid$callCount",

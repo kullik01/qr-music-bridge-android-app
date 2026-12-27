@@ -21,6 +21,15 @@ object SpotifyUrlParser {
             pattern = """^spotify:track:([A-Za-z0-9]+)(?:\?.*)?$""",
             option = RegexOption.IGNORE_CASE,
         )
+    private val EMBEDDED_SPOTIFY_URI_REGEX =
+        Regex(
+            pattern = """\bspotify:track:[A-Za-z0-9]+(?:\?[^\s)\]>,"']*)?""",
+            option = RegexOption.IGNORE_CASE,
+        )
+    private val EMBEDDED_HTTP_URL_REGEX =
+        Regex(pattern = """https?://[^\s<>"]+""", option = RegexOption.IGNORE_CASE)
+    private val TRAILING_PUNCTUATION =
+        charArrayOf('.', ',', ';', ':', '!', '?', ')', ']', '}', '\'')
 
     private val SPOTIFY_HOSTS = setOf("open.spotify.com", "play.spotify.com")
     private val TRACK_ID_REGEX = Regex("""^[A-Za-z0-9]+$""")
@@ -61,5 +70,25 @@ object SpotifyUrlParser {
     fun isHttpUrl(rawInput: String): Boolean {
         val url = rawInput.trim().toHttpUrlOrNull() ?: return false
         return (url.scheme == "http" || url.scheme == "https") && url.host.isNotBlank()
+    }
+
+    /** Extracts a `spotify:track:` URI or HTTP(S) link from Android Share Sheet plain text. */
+    fun extractSharedPayload(rawText: String): String? {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) {
+            return null
+        }
+
+        EMBEDDED_SPOTIFY_URI_REGEX.find(trimmed)?.let { match ->
+            return match.value.trimEnd(*TRAILING_PUNCTUATION)
+        }
+
+        for (match in EMBEDDED_HTTP_URL_REGEX.findAll(trimmed)) {
+            val candidate = match.value.trimEnd(*TRAILING_PUNCTUATION)
+            if (isHttpUrl(candidate)) {
+                return candidate
+            }
+        }
+        return null
     }
 }

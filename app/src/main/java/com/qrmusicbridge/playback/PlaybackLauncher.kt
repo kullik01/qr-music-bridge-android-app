@@ -13,13 +13,13 @@ package com.qrmusicbridge.playback
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 
 /** Opens resolved URLs in YouTube Music, falling back cleanly to the default browser. */
 class PlaybackLauncher(private val context: Context) {
 
     fun openTrack(url: String): Boolean {
-        val uri = Uri.parse(url)
+        val uri = url.toUri()
 
         val ytMusicIntent =
             Intent(Intent.ACTION_VIEW, uri).apply {

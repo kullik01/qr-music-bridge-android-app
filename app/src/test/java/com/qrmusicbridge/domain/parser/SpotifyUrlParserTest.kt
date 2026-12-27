@@ -104,4 +104,36 @@ class SpotifyUrlParserTest {
         assertFalse(SpotifyUrlParser.isHttpUrl("spotify:track:6habFhsOp2NvshLv26DqMb"))
         assertFalse(SpotifyUrlParser.isHttpUrl("not a url"))
     }
+
+    @Test
+    fun extractSharedPayload_sentenceWithSpotifyUrl_extractsCleanUrl() {
+        val shared =
+            "Here's a song for you… https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123"
+        assertEquals(
+            "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123",
+            SpotifyUrlParser.extractSharedPayload(shared),
+        )
+    }
+
+    @Test
+    fun extractSharedPayload_urlWithTrailingPunctuation_stripsTrailingPunctuation() {
+        assertEquals(
+            "https://spotify.link/AbCdEf123",
+            SpotifyUrlParser.extractSharedPayload("Listen here (https://spotify.link/AbCdEf123)."),
+        )
+    }
+
+    @Test
+    fun extractSharedPayload_spotifyTrackUriInText_extractsUri() {
+        assertEquals(
+            "spotify:track:6habFhsOp2NvshLv26DqMb",
+            SpotifyUrlParser.extractSharedPayload("Play spotify:track:6habFhsOp2NvshLv26DqMb now"),
+        )
+    }
+
+    @Test
+    fun extractSharedPayload_plainTextWithoutLink_returnsNull() {
+        assertNull(SpotifyUrlParser.extractSharedPayload(""))
+        assertNull(SpotifyUrlParser.extractSharedPayload("Just some plain shared text"))
+    }
 }

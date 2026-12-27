@@ -17,6 +17,7 @@ import com.qrmusicbridge.data.TrackResolver
 import com.qrmusicbridge.domain.model.ResolutionResult
 import com.qrmusicbridge.domain.model.ResolvedTrack
 import com.qrmusicbridge.domain.model.ScanHistoryEntry
+import com.qrmusicbridge.domain.parser.SpotifyUrlParser
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -44,6 +45,8 @@ sealed interface ScannerMessage {
 }
 
 sealed interface ScannerEvent {
+    data object QrCaptured : ScannerEvent
+
     data class LaunchPlayback(val url: String) : ScannerEvent
 
     data class ShowSnackbar(val message: ScannerMessage) : ScannerEvent
@@ -85,9 +88,32 @@ class ScannerViewModel(
 
         lastScannedRawValue = candidate
         lastScannedTimestampMs = now
+        resolveCandidate(candidate = candidate, now = now, emitQrCaptured = true)
+    }
 
+    fun onSharedTextReceived(sharedText: String) {
+        val payload = SpotifyUrlParser.extractSharedPayload(sharedText)
+        if (payload == null) {
+            _events.tryEmit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink))
+            return
+        }
+        if (_uiState.value.isResolving) {
+            return
+        }
+
+        val now = clock()
+        lastScannedRawValue = payload
+        lastScannedTimestampMs = now
+        _uiState.update { it.copy(isHistorySheetOpen = false) }
+        resolveCandidate(candidate = payload, now = now, emitQrCaptured = false)
+    }
+
+    private fun resolveCandidate(candidate: String, now: Long, emitQrCaptured: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(isResolving = true) }
+            if (emitQrCaptured) {
+                _events.emit(ScannerEvent.QrCaptured)
+            }
 
             when (val result = trackResolver.resolve(candidate)) {
                 is ResolutionResult.Success -> {

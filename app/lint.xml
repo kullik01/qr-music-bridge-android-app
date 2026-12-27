@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+        AAPT2 auto-promotes <adaptive-icon> with <monochrome> to v33 unless an explicit
+        -v26 qualifier is present on mipmap-anydpi-v26, which is required for API 26-32.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore regexp=".*mipmap-anydpi-v26.*" />
+    </issue>
+</lint>

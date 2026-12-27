@@ -26,10 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.qrmusicbridge.R
 import com.qrmusicbridge.domain.model.MatchSource
 import com.qrmusicbridge.domain.model.ScanHistoryEntry
+import com.qrmusicbridge.ui.theme.AppIcons
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -167,8 +164,7 @@ private fun HistoryRow(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        val revealIcon =
-            if (entry.isRevealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility
+        val revealIcon = if (entry.isRevealed) AppIcons.VisibilityOff else AppIcons.Visibility
         Icon(
             imageVector = revealIcon,
             contentDescription = null,
@@ -177,7 +173,7 @@ private fun HistoryRow(
 
         IconButton(onClick = onReplay) {
             Icon(
-                imageVector = Icons.Rounded.PlayArrow,
+                imageVector = AppIcons.PlayArrow,
                 contentDescription = stringResource(R.string.action_replay),
                 tint = MaterialTheme.colorScheme.primary,
             )
