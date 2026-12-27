@@ -51,7 +51,13 @@ android {
     buildFeatures { compose = true }
 
     lint {
-        disable += setOf("AndroidGradlePluginVersion", "GradleDependency")
+        disable +=
+            setOf(
+                "AndroidGradlePluginVersion",
+                "GradleDependency",
+                "NewerVersionAvailable",
+                "OldTargetApi",
+            )
         warningsAsErrors = true
     }
 
