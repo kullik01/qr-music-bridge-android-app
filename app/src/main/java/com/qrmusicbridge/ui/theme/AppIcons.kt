@@ -19,20 +19,6 @@ import androidx.compose.ui.unit.dp
 /** Lightweight vector icons replacing the multi-megabyte `material-icons-extended` dependency. */
 object AppIcons {
 
-    val CameraAlt: ImageVector by lazy {
-        materialIcon(
-            name = "CameraAlt",
-            paths =
-                listOf(
-                    "M20,5h-3.17L15,3H9L7.17,5H4C2.9,5 2,5.9 2,7v12c0,1.1 0.9,2 2,2h16" +
-                        "c1.1,0 2,-0.9 2,-2V7C22,5.9 21.1,5 20,5z M12,18c-2.76,0 -5,-2.24" +
-                        " -5,-5s2.24,-5 5,-5s5,2.24 5,5S14.76,18 12,18z",
-                    "M12,9.8c-1.77,0 -3.2,1.43 -3.2,3.2s1.43,3.2 3.2,3.2s3.2,-1.43 3.2,-3.2" +
-                        "S13.77,9.8 12,9.8z",
-                ),
-        )
-    }
-
     val FlashOn: ImageVector by lazy {
         materialIcon(name = "FlashOn", paths = listOf("M7,2v11h3v9l7,-12h-4l4,-8z"))
     }

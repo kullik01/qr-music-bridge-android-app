@@ -1,3 +1,5 @@
+![QR Music Bridge](assets/qr-music-bridge-banner.png)
+
 # QR Music Bridge
 
 Android app (Kotlin, Jetpack Compose, Material 3) that scans Spotify or redirect-based QR codes from music guessing games (such as Hitster)—or accepts shared Spotify track links from the Android Share Sheet—and plays the matched track in **YouTube Music** without spoiling the song title, artist, or album art.
