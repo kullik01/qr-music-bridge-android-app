@@ -1,54 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 124" width="960" height="124" role="img" aria-label="Resolution Pipeline: QR or Share Link to URL and Redirects to Spotify Metadata to InnerTube Lookup to YouTube Music">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 148" width="1000" height="148" role="img" aria-label="QR Music Bridge Resolution Pipeline">
   <defs>
-    <linearGradient id="outerBorder" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.75" />
-      <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.65" />
-      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.8" />
+    <linearGradient id="frameStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.9" />
     </linearGradient>
-    <linearGradient id="bgGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0F241D" />
-      <stop offset="50%" stop-color="#11151E" />
-      <stop offset="100%" stop-color="#251117" />
+    <linearGradient id="frameBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1F1A" />
+      <stop offset="48%" stop-color="#0F131C" />
+      <stop offset="100%" stop-color="#231016" />
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1A212E" />
+      <stop offset="100%" stop-color="#121721" />
     </linearGradient>
   </defs>
 
-  <!-- Outer dark container matching banner palette -->
-  <rect x="2" y="2" width="956" height="120" rx="18" fill="url(#bgGlow)" stroke="url(#outerBorder)" stroke-width="1.5" />
+  <!-- Outer glass container -->
+  <rect x="2" y="2" width="996" height="144" rx="20" fill="url(#frameBg)" stroke="url(#frameStroke)" stroke-width="1.75" />
 
-  <!-- Stage 1: QR / Share Link -->
-  <rect x="20" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#22C55E" stroke-opacity="0.65" stroke-width="1.25" />
-  <text x="100" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">QR / Share Link</text>
-  <text x="100" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">CameraX · Share Sheet</text>
+  <!-- Card 1: Input -->
+  <rect x="22" y="24" width="168" height="100" rx="14" fill="url(#cardBg)" stroke="#22C55E" stroke-opacity="0.75" stroke-width="1.4" />
+  <rect x="36" y="36" width="54" height="18" rx="9" fill="#133826" />
+  <text x="63" y="48.5" text-anchor="middle" fill="#4ADE80" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.6">INPUT</text>
+  <text x="36" y="76" fill="#F9FAFB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">QR / Share Link</text>
+  <text x="36" y="96" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">CameraX · Share Sheet</text>
 
   <!-- Arrow 1 -->
-  <path d="M186 62 H202 M197 57 L203 62 L197 67" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M196 74 H212 M207 69 L213 74 L207 79" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Stage 2: URL & Redirects -->
-  <rect x="210" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.25" />
-  <text x="290" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">URL &amp; Redirects</text>
-  <text x="290" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">Parser · 10-Hop Walker</text>
+  <!-- Card 2: Resolve -->
+  <rect x="220" y="24" width="168" height="100" rx="14" fill="url(#cardBg)" stroke="#34D399" stroke-opacity="0.75" stroke-width="1.4" />
+  <rect x="234" y="36" width="66" height="18" rx="9" fill="#12352C" />
+  <text x="267" y="48.5" text-anchor="middle" fill="#6EE7B7" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.6">RESOLVE</text>
+  <text x="234" y="76" fill="#F9FAFB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">URL &amp; Redirects</text>
+  <text x="234" y="96" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Parser · 10-Hop Walker</text>
 
   <!-- Arrow 2 -->
-  <path d="M376 62 H392 M387 57 L393 62 L387 67" fill="none" stroke="#A3E635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M394 74 H410 M405 69 L411 74 L405 79" fill="none" stroke="#A3E635" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Stage 3: Spotify Metadata -->
-  <rect x="400" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.25" />
-  <text x="480" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Spotify Metadata</text>
-  <text x="480" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">OpenGraph · oEmbed</text>
+  <!-- Card 3: Metadata -->
+  <rect x="418" y="24" width="168" height="100" rx="14" fill="url(#cardBg)" stroke="#F59E0B" stroke-opacity="0.75" stroke-width="1.4" />
+  <rect x="432" y="36" width="74" height="18" rx="9" fill="#362812" />
+  <text x="469" y="48.5" text-anchor="middle" fill="#FBBF24" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.6">METADATA</text>
+  <text x="432" y="76" fill="#F9FAFB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Spotify Track Info</text>
+  <text x="432" y="96" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">OpenGraph · oEmbed</text>
 
   <!-- Arrow 3 -->
-  <path d="M566 62 H582 M577 57 L583 62 L577 67" fill="none" stroke="#FB923C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M592 74 H608 M603 69 L609 74 L603 79" fill="none" stroke="#FB923C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Stage 4: InnerTube Lookup -->
-  <rect x="590" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#F87171" stroke-opacity="0.65" stroke-width="1.25" />
-  <text x="670" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">InnerTube Lookup</text>
-  <text x="670" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">WEB_REMIX · videoId</text>
+  <!-- Card 4: Match -->
+  <rect x="616" y="24" width="168" height="100" rx="14" fill="url(#cardBg)" stroke="#F87171" stroke-opacity="0.75" stroke-width="1.4" />
+  <rect x="630" y="36" width="58" height="18" rx="9" fill="#3A181E" />
+  <text x="659" y="48.5" text-anchor="middle" fill="#FCA5A5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.6">MATCH</text>
+  <text x="630" y="76" fill="#F9FAFB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">InnerTube Search</text>
+  <text x="630" y="96" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">WEB_REMIX · videoId</text>
 
   <!-- Arrow 4 -->
-  <path d="M756 62 H772 M767 57 L773 62 L767 67" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M790 74 H806 M801 69 L807 74 L801 79" fill="none" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Stage 5: YouTube Music -->
-  <rect x="780" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#EF4444" stroke-opacity="0.75" stroke-width="1.25" />
-  <text x="860" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">YouTube Music</text>
-  <text x="860" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">Direct App · Browser</text>
+  <!-- Card 5: Play -->
+  <rect x="814" y="24" width="164" height="100" rx="14" fill="url(#cardBg)" stroke="#EF4444" stroke-opacity="0.9" stroke-width="1.5" />
+  <rect x="828" y="36" width="48" height="18" rx="9" fill="#3F131B" />
+  <text x="852" y="48.5" text-anchor="middle" fill="#F87171" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.6">PLAY</text>
+  <text x="828" y="76" fill="#F9FAFB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">YouTube Music</text>
+  <text x="828" y="96" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Direct App · Browser</text>
 </svg>
