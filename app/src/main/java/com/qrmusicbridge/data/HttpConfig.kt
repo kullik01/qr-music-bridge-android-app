@@ -12,7 +12,9 @@ package com.qrmusicbridge.data
 
 import kotlinx.serialization.json.Json
 
+/** Shared HTTP client constants and lenient JSON serializer used across data clients. */
 internal object HttpConfig {
+    // Standard mobile Chrome User-Agent so Spotify pages and YouTube Music return full HTML/JSON.
     const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"

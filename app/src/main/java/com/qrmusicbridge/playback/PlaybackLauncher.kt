@@ -18,9 +18,14 @@ import androidx.core.net.toUri
 /** Opens resolved URLs in YouTube Music, falling back cleanly to the default browser. */
 class PlaybackLauncher(private val context: Context) {
 
+    /**
+     * Launches [url] directly in the YouTube Music app when installed, falling back to the system
+     * browser handler if unavailable. Returns `false` only when no app can handle HTTPS links.
+     */
     fun openTrack(url: String): Boolean {
         val uri = url.toUri()
 
+        // NEW_TASK is required when starting an external activity from application context.
         val ytMusicIntent =
             Intent(Intent.ACTION_VIEW, uri).apply {
                 setPackage(YOUTUBE_MUSIC_PACKAGE)

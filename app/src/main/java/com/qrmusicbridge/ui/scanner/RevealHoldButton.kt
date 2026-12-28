@@ -117,6 +117,8 @@ fun RevealHoldButton(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
+                            // Run the circular fill animation to completion; releasing early
+                            // cancels the reveal and rewinds smoothly to avoid accidental spoilers.
                             var completed = false
                             val job =
                                 scope.launch {

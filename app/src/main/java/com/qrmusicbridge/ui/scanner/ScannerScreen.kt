@@ -76,6 +76,10 @@ import com.qrmusicbridge.ui.theme.AppIcons
 import com.qrmusicbridge.ui.theme.ScrimColor
 import kotlinx.coroutines.delay
 
+/**
+ * Main spoiler-free scanner screen combining the live CameraX preview, rounded reticle overlay,
+ * flashlight/history toolbar, and bottom playback/reveal card.
+ */
 @Composable
 fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLauncher) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,6 +118,12 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
                         when (val message = event.message) {
                             ScannerMessage.InvalidLink ->
                                 context.getString(R.string.error_invalid_link)
+                            is ScannerMessage.UnknownHitsterCard ->
+                                context.getString(
+                                    R.string.error_unknown_hitster_card,
+                                    message.editionLabel,
+                                    message.cardNumber,
+                                )
                             is ScannerMessage.NetworkError ->
                                 message.detail?.takeIf { it.isNotBlank() }
                                     ?: context.getString(R.string.error_network)
@@ -301,7 +311,10 @@ private fun ScannerReticleOverlay(
             val top = (size.height - boxSize) / 2f - 28.dp.toPx()
             val right = left + boxSize
             val bottom = top + boxSize
-            val radius = 24.dp.toPx()
+            // Share one corner radius across the scrim cutout, subtle frame, and glowing corner
+            // brackets so all rounded corners align pixel-for-pixel.
+            val radius = 20.dp.toPx()
+            val diameter = radius * 2f
 
             val fullPath = Path().apply { addRect(Rect(Offset.Zero, size)) }
             val cutoutPath =
@@ -316,32 +329,7 @@ private fun ScannerReticleOverlay(
             val scrimPath = Path.combine(PathOperation.Difference, fullPath, cutoutPath)
             drawPath(path = scrimPath, color = ScrimColor)
 
-            val bracketLen = 36.dp.toPx()
-            val strokeWidth = 4.dp.toPx()
-            val brackets =
-                listOf(
-                    Triple(
-                        Offset(left, top + bracketLen),
-                        Offset(left, top + radius),
-                        Offset(left + radius, top),
-                    ),
-                    Triple(
-                        Offset(right - bracketLen, top),
-                        Offset(right - radius, top),
-                        Offset(right, top + radius),
-                    ),
-                    Triple(
-                        Offset(right, bottom - bracketLen),
-                        Offset(right, bottom - radius),
-                        Offset(right - radius, bottom),
-                    ),
-                    Triple(
-                        Offset(left + bracketLen, bottom),
-                        Offset(left + radius, bottom),
-                        Offset(left, bottom - radius),
-                    ),
-                )
-
+            // Draw the subtle full rounded border around the cutout window.
             drawRoundRect(
                 color = frameColor.copy(alpha = 0.25f),
                 topLeft = Offset(left, top),
@@ -350,48 +338,65 @@ private fun ScannerReticleOverlay(
                 style = Stroke(width = 1.5.dp.toPx()),
             )
 
-            brackets.forEach { (start, corner, end) ->
-                val path =
+            // Each corner bracket is a single continuous stroke: straight leg -> 90° circular arc
+            // matching the cutout's exact corner Rect -> straight leg.
+            val bracketLen = 36.dp.toPx()
+            val bracketStroke = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+            val cornerBrackets =
+                listOf(
+                    // Top-left corner (180° -> 270°)
                     Path().apply {
-                        moveTo(start.x, start.y)
-                        lineTo(corner.x, corner.y)
-                        lineTo(end.x, end.y)
-                    }
-                drawPath(
-                    path = path,
-                    color = frameColor,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                        moveTo(left, top + bracketLen)
+                        lineTo(left, top + radius)
+                        arcTo(
+                            rect = Rect(left, top, left + diameter, top + diameter),
+                            startAngleDegrees = 180f,
+                            sweepAngleDegrees = 90f,
+                            forceMoveTo = false,
+                        )
+                        lineTo(left + bracketLen, top)
+                    },
+                    // Top-right corner (270° -> 360°)
+                    Path().apply {
+                        moveTo(right - bracketLen, top)
+                        lineTo(right - radius, top)
+                        arcTo(
+                            rect = Rect(right - diameter, top, right, top + diameter),
+                            startAngleDegrees = 270f,
+                            sweepAngleDegrees = 90f,
+                            forceMoveTo = false,
+                        )
+                        lineTo(right, top + bracketLen)
+                    },
+                    // Bottom-right corner (0° -> 90°)
+                    Path().apply {
+                        moveTo(right, bottom - bracketLen)
+                        lineTo(right, bottom - radius)
+                        arcTo(
+                            rect = Rect(right - diameter, bottom - diameter, right, bottom),
+                            startAngleDegrees = 0f,
+                            sweepAngleDegrees = 90f,
+                            forceMoveTo = false,
+                        )
+                        lineTo(right - bracketLen, bottom)
+                    },
+                    // Bottom-left corner (90° -> 180°)
+                    Path().apply {
+                        moveTo(left + bracketLen, bottom)
+                        lineTo(left + radius, bottom)
+                        arcTo(
+                            rect = Rect(left, bottom - diameter, left + diameter, bottom),
+                            startAngleDegrees = 90f,
+                            sweepAngleDegrees = 90f,
+                            forceMoveTo = false,
+                        )
+                        lineTo(left, bottom - bracketLen)
+                    },
                 )
-            }
 
-            drawLine(
-                color = frameColor,
-                start = Offset(left + radius, top),
-                end = Offset(left + bracketLen, top),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = frameColor,
-                start = Offset(right, top + radius),
-                end = Offset(right, top + bracketLen),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = frameColor,
-                start = Offset(right - radius, bottom),
-                end = Offset(right - bracketLen, bottom),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = frameColor,
-                start = Offset(left, bottom - radius),
-                end = Offset(left, bottom - bracketLen),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round,
-            )
+            cornerBrackets.forEach { path ->
+                drawPath(path = path, color = frameColor, style = bracketStroke)
+            }
         }
 
         if (isResolving) {

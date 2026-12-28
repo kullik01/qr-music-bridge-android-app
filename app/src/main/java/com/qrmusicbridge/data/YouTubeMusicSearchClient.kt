@@ -29,11 +29,18 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
+/** Finds the best playable YouTube Music `videoId` for a `"title artist"` search query. */
 interface YouTubeMusicSearchClient {
     suspend fun findTopSongVideoId(query: String): String?
 }
 
-/** Queries YouTube Music's public InnerTube endpoint using the `WEB_REMIX` client context. */
+/**
+ * Queries YouTube Music's public InnerTube endpoint using the `WEB_REMIX` client context.
+ *
+ * Searches with the Songs filter first to prioritize official studio audio tracks
+ * (`MUSIC_VIDEO_TYPE_ATV`), then retries once unfiltered so live cuts, remixes, and older
+ * recordings can still resolve directly to a playable `watch?v=` link.
+ */
 class OkHttpYouTubeMusicSearchClient(
     private val client: OkHttpClient,
     private val baseUrl: String = DEFAULT_BASE_URL,
@@ -277,6 +284,8 @@ class OkHttpYouTubeMusicSearchClient(
                     ?.str("musicVideoType")
 
             val isOfficialSong = videoType == MUSIC_VIDEO_TYPE_ATV
+            // Rank official album audio tracks inside a card/Songs shelf highest so guessing games
+            // start immediately on the track instead of a long music-video intro.
             val priority =
                 when {
                     isOfficialSong && isPreferredSection -> 40

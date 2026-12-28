@@ -54,6 +54,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.qrmusicbridge.R
 
+/**
+ * Guards camera content behind runtime `CAMERA` permission with rationale and Settings fallback.
+ *
+ * Re-checks permission on `ON_RESUME` so returning from Android App Settings immediately unlocks
+ * the viewfinder without restarting the app.
+ */
 @Composable
 fun CameraPermissionGate(content: @Composable () -> Unit) {
     val context = LocalContext.current

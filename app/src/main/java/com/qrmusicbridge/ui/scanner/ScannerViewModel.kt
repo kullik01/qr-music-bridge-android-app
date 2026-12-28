@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Immutable UI snapshot exposed to [ScannerScreen]; song metadata stays hidden by default. */
 data class ScannerUiState(
     val isResolving: Boolean = false,
     val isTorchEnabled: Boolean = false,
@@ -38,12 +39,16 @@ data class ScannerUiState(
     val history: List<ScanHistoryEntry> = emptyList(),
 )
 
+/** Typed snackbar payloads mapped to localized strings in [ScannerScreen]. */
 sealed interface ScannerMessage {
     data object InvalidLink : ScannerMessage
+
+    data class UnknownHitsterCard(val editionLabel: String, val cardNumber: Int) : ScannerMessage
 
     data class NetworkError(val detail: String?) : ScannerMessage
 }
 
+/** One-shot side effects (haptic feedback, playback launch, snackbars) emitted to the UI. */
 sealed interface ScannerEvent {
     data object QrCaptured : ScannerEvent
 
@@ -69,6 +74,12 @@ class ScannerViewModel(
     private var lastScannedTimestampMs: Long = Long.MIN_VALUE
     private var nextScanNumber: Int = 1
 
+    /**
+     * Handles raw QR strings delivered from the camera analyzer.
+     *
+     * Drops duplicate reads within [debounceWindowMs] so holding a card steady doesn't re-trigger
+     * playback, and ignores frames while a lookup is active or the history sheet is open.
+     */
     fun onQrDetected(rawValue: String) {
         val candidate = rawValue.trim()
         if (candidate.isEmpty()) {
@@ -91,6 +102,7 @@ class ScannerViewModel(
         resolveCandidate(candidate = candidate, now = now, emitQrCaptured = true)
     }
 
+    /** Handles links shared into the app via the Android Share Sheet without firing QR haptics. */
     fun onSharedTextReceived(sharedText: String) {
         val payload = SpotifyUrlParser.extractSharedPayload(sharedText)
         if (payload == null) {
@@ -143,6 +155,18 @@ class ScannerViewModel(
                 is ResolutionResult.InvalidMusicLink -> {
                     _uiState.update { it.copy(isResolving = false) }
                     _events.emit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink))
+                }
+
+                is ResolutionResult.UnknownHitsterCard -> {
+                    _uiState.update { it.copy(isResolving = false) }
+                    _events.emit(
+                        ScannerEvent.ShowSnackbar(
+                            ScannerMessage.UnknownHitsterCard(
+                                editionLabel = result.editionLabel,
+                                cardNumber = result.cardNumber,
+                            )
+                        )
+                    )
                 }
 
                 is ResolutionResult.NetworkError -> {

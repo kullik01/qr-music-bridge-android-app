@@ -37,6 +37,7 @@ class QrCodeAnalyzer(private val onQrDetected: (String) -> Unit) : ImageAnalysis
 
         val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
 
+        // Always close the ImageProxy in addOnCompleteListener so CameraX can deliver new frames.
         scanner
             .process(inputImage)
             .addOnSuccessListener { barcodes ->

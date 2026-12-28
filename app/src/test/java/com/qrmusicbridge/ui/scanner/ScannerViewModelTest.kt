@@ -202,6 +202,34 @@ class ScannerViewModelTest {
     }
 
     @Test
+    fun onQrDetected_unknownHitsterCard_emitsSpecificSnackbarAndResetsResolving() = runTest {
+        val resolver =
+            object : TrackResolver {
+                override suspend fun resolve(rawQrValue: String): ResolutionResult =
+                    ResolutionResult.UnknownHitsterCard(editionLabel = "aaaa9999", cardNumber = 99)
+            }
+        val viewModel = ScannerViewModel(trackResolver = resolver, clock = { fakeClockMs })
+        val events = mutableListOf<ScannerEvent>()
+        val collectJob =
+            launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
+
+        viewModel.onQrDetected("https://www.hitstergame.com/de/aaaa9999/00099")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isResolving)
+        assertEquals(
+            listOf(
+                ScannerEvent.QrCaptured,
+                ScannerEvent.ShowSnackbar(
+                    ScannerMessage.UnknownHitsterCard(editionLabel = "aaaa9999", cardNumber = 99)
+                ),
+            ),
+            events,
+        )
+        collectJob.cancel()
+    }
+
+    @Test
     fun onQrDetected_acceptedScanEmitsQrCapturedOnce_debouncedScanDoesNot() = runTest {
         val resolver = CountingFakeResolver()
         val viewModel =

@@ -50,6 +50,10 @@ android {
 
     buildFeatures { compose = true }
 
+    // hitster_catalog.dat is already gzip-compressed; skip APK re-compression to avoid bloat
+    // and enable direct asset streaming.
+    androidResources { noCompress += "dat" }
+
     lint {
         disable +=
             setOf(

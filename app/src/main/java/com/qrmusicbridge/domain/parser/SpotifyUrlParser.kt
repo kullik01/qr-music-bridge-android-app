@@ -36,12 +36,14 @@ object SpotifyUrlParser {
     private val INTL_SEGMENT_REGEX =
         Regex(pattern = """^intl-[a-z]{2}(?:-[a-z]{2})?$""", option = RegexOption.IGNORE_CASE)
 
+    /** Parses a direct Spotify track URL or `spotify:track:` URI, returning `null` otherwise. */
     fun parseTrack(rawInput: String): SpotifyTrack? {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) {
             return null
         }
 
+        // Handle native app URIs such as `spotify:track:4uLU6hMCjMI75M1A2tKUQC?si=...`.
         SPOTIFY_URI_REGEX.matchEntire(trimmed)?.let { match ->
             return SpotifyTrack(id = match.groupValues[1])
         }
@@ -51,6 +53,7 @@ object SpotifyUrlParser {
             return null
         }
 
+        // Accept both `/track/{id}` and localized paths such as `/intl-de/track/{id}`.
         val segments = url.pathSegments.filter { it.isNotEmpty() }
         val trackId =
             when {

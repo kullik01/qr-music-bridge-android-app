@@ -33,6 +33,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.Executors
 
+/**
+ * Full-bleed CameraX preview bound to the back camera and lifecycle owner.
+ *
+ * Uses `STRATEGY_KEEP_ONLY_LATEST` on a single background executor so slow frames are dropped
+ * instead of queuing behind ML Kit, keeping QR detection responsive during game nights.
+ */
 @Composable
 fun CameraPreview(
     isTorchEnabled: Boolean,
@@ -58,6 +64,7 @@ fun CameraPreview(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                 scaleType = PreviewView.ScaleType.FILL_CENTER
+                // COMPATIBLE (TextureView) composes reliably under translucent Compose overlays.
                 implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             }
         }

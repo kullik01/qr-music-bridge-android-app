@@ -25,6 +25,13 @@ import com.qrmusicbridge.ui.theme.QrMusicBridgeTheme
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 
+/**
+ * Single-activity host for the edge-to-edge scanner UI and Android Share Sheet entry point.
+ *
+ * Uses a conflated [Channel] so `ACTION_SEND` Spotify links arriving via either cold start
+ * (`onCreate`) or warm relaunch (`onNewIntent`, `singleTop`) are buffered safely until the Compose
+ * tree starts collecting from [ScannerViewModel].
+ */
 class MainActivity : ComponentActivity() {
 
     private val sharedTextChannel = Channel<String>(capacity = Channel.CONFLATED)
@@ -32,11 +39,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Force dark system bars so the full-bleed camera viewfinder stays glare-free in dim rooms.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
 
+        // Only consume the launch intent on initial creation to avoid re-playing on rotation.
         if (savedInstanceState == null) {
             extractSharedText(intent)?.let { sharedTextChannel.trySend(it) }
         }

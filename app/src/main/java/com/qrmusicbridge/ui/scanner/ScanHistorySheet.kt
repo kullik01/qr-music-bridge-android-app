@@ -53,6 +53,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * Modal bottom sheet listing past scans for the current session with spoiler masking.
+ *
+ * Track titles and artists stay blurred (API 31+) or masked behind placeholder bars (API 26–30)
+ * until a row is explicitly tapped, and screen readers hear only [R.string.history_hidden_label].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanHistorySheet(

@@ -10,6 +10,8 @@
  */
 package com.qrmusicbridge.data
 
+import com.qrmusicbridge.domain.model.HitsterCard
+import com.qrmusicbridge.domain.model.HitsterCatalogEntry
 import com.qrmusicbridge.domain.model.MatchSource
 import com.qrmusicbridge.domain.model.ResolutionResult
 import com.qrmusicbridge.domain.model.SpotifyTrack
@@ -17,6 +19,7 @@ import com.qrmusicbridge.domain.model.SpotifyTrackMetadata
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,7 +54,7 @@ class TrackResolverRepositoryTest {
                 youTubeMusicSearchClient = FakeYtmSearchClient(null),
             )
 
-        val result = repo.resolve("http://www.hitstergame.com/en/00101")
+        val result = repo.resolve("https://short.example/card/101")
 
         assertTrue(result is ResolutionResult.Success)
         val track = (result as ResolutionResult.Success).track
@@ -60,6 +63,121 @@ class TrackResolverRepositoryTest {
             "https://music.youtube.com/search?q=Never+Gonna+Give+You+Up+Rick+Astley",
             track.playbackUrl,
         )
+    }
+
+    @Test
+    fun resolve_hitsterCardWithCatalogEntryAndInnerTubeMatch_skipsRedirectAndSpotify() = runTest {
+        val redirect = FakeRedirectResolver(null)
+        val metadata = FakeMetadataClient(null)
+        val entry =
+            HitsterCatalogEntry(
+                editionKey = "de",
+                cardNumber = 268,
+                spotifyTrackId = "5ZULALImTm80tzUbYQYM9d",
+                youtubeVideoId = "q0hyYWKXF0Q",
+                title = "Dance Monkey",
+                artist = "Tones And I",
+            )
+        val repo =
+            TrackResolverRepository(
+                redirectResolver = redirect,
+                spotifyMetadataClient = metadata,
+                youTubeMusicSearchClient = FakeYtmSearchClient("ytmStudioId1"),
+                hitsterCatalog = FakeHitsterCatalog(entry),
+            )
+
+        val result = repo.resolve("http://www.hitstergame.com/de/00268")
+
+        assertTrue(result is ResolutionResult.Success)
+        val track = (result as ResolutionResult.Success).track
+        assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, track.matchSource)
+        assertEquals("https://music.youtube.com/watch?v=ytmStudioId1", track.playbackUrl)
+        assertEquals("Dance Monkey", track.title)
+        assertEquals("Tones And I", track.artist)
+        assertEquals("5ZULALImTm80tzUbYQYM9d", track.spotifyTrackId)
+        assertFalse(redirect.called)
+        assertFalse(metadata.called)
+    }
+
+    @Test
+    fun resolve_hitsterCardWithEmptyInnerTube_fallsBackToCatalogVideoId() = runTest {
+        val entry =
+            HitsterCatalogEntry(
+                editionKey = "de/aaaa0015",
+                cardNumber = 3,
+                spotifyTrackId = "0ikz6tENMONtK6qGkOrU3c",
+                youtubeVideoId = "c5DGcQoBC9k",
+                title = "Wake Me Up Before You Go-Go",
+                artist = "Wham!",
+            )
+        val repo =
+            TrackResolverRepository(
+                redirectResolver = FakeRedirectResolver(null),
+                spotifyMetadataClient = FakeMetadataClient(null),
+                youTubeMusicSearchClient = FakeYtmSearchClient(null),
+                hitsterCatalog = FakeHitsterCatalog(entry),
+            )
+
+        val result = repo.resolve("https://www.hitstergame.com/de/aaaa0015/00003")
+
+        assertTrue(result is ResolutionResult.Success)
+        val track = (result as ResolutionResult.Success).track
+        assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, track.matchSource)
+        assertEquals("https://music.youtube.com/watch?v=c5DGcQoBC9k", track.playbackUrl)
+        assertEquals("Wake Me Up Before You Go-Go", track.title)
+    }
+
+    @Test
+    fun resolve_hitsterCardSpotifyOnlyEntry_fetchesSpotifyMetadataAndResolvesInnerTube() = runTest {
+        val redirect = FakeRedirectResolver(null)
+        val metadata = FakeMetadataClient(SpotifyTrackMetadata("If You Leave Me Now", "Chicago"))
+        val entry =
+            HitsterCatalogEntry(
+                editionKey = "us/aaab0001",
+                cardNumber = 1,
+                spotifyTrackId = "0KMGxYKeUzK9wc5DZCt3HT",
+                youtubeVideoId = null,
+                title = null,
+                artist = null,
+            )
+        val repo =
+            TrackResolverRepository(
+                redirectResolver = redirect,
+                spotifyMetadataClient = metadata,
+                youTubeMusicSearchClient = FakeYtmSearchClient("OaOQdWyN67U"),
+                hitsterCatalog = FakeHitsterCatalog(entry),
+            )
+
+        val result = repo.resolve("https://www.hitstergame.com/us/aaab0001/00001")
+
+        assertTrue(result is ResolutionResult.Success)
+        val track = (result as ResolutionResult.Success).track
+        assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, track.matchSource)
+        assertEquals("https://music.youtube.com/watch?v=OaOQdWyN67U", track.playbackUrl)
+        assertEquals("If You Leave Me Now", track.title)
+        assertEquals("Chicago", track.artist)
+        assertFalse(redirect.called)
+        assertTrue(metadata.called)
+    }
+
+    @Test
+    fun resolve_unknownHitsterCard_returnsUnknownHitsterCardWithoutRedirect() = runTest {
+        val redirect = FakeRedirectResolver(null)
+        val repo =
+            TrackResolverRepository(
+                redirectResolver = redirect,
+                spotifyMetadataClient = FakeMetadataClient(null),
+                youTubeMusicSearchClient = FakeYtmSearchClient(null),
+                hitsterCatalog = FakeHitsterCatalog(null),
+            )
+
+        val result = repo.resolve("https://www.hitstergame.com/de/aaaa9999/00099")
+
+        assertEquals(
+            ResolutionResult.UnknownHitsterCard(editionLabel = "aaaa9999", cardNumber = 99),
+            result,
+        )
+        assertFalse(redirect.called)
     }
 
     @Test
@@ -111,15 +229,29 @@ class TrackResolverRepositoryTest {
     }
 
     private class FakeRedirectResolver(private val track: SpotifyTrack?) : RedirectResolver {
-        override suspend fun resolveToSpotifyTrack(url: String): SpotifyTrack? = track
+        var called = false
+
+        override suspend fun resolveToSpotifyTrack(url: String): SpotifyTrack? {
+            called = true
+            return track
+        }
     }
 
     private class FakeMetadataClient(private val metadata: SpotifyTrackMetadata?) :
         SpotifyMetadataClient {
-        override suspend fun fetchMetadata(track: SpotifyTrack): SpotifyTrackMetadata? = metadata
+        var called = false
+
+        override suspend fun fetchMetadata(track: SpotifyTrack): SpotifyTrackMetadata? {
+            called = true
+            return metadata
+        }
     }
 
     private class FakeYtmSearchClient(private val videoId: String?) : YouTubeMusicSearchClient {
         override suspend fun findTopSongVideoId(query: String): String? = videoId
+    }
+
+    private class FakeHitsterCatalog(private val entry: HitsterCatalogEntry?) : HitsterCatalog {
+        override suspend fun findCard(card: HitsterCard): HitsterCatalogEntry? = entry
     }
 }

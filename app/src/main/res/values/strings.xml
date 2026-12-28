@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">QR Music Bridge</string>
+    <string name="launcher_label">Music Bridge</string>
     <string name="camera_permission_title">Camera Access Needed</string>
     <string name="camera_permission_rationale">Grant camera permission to scan QR codes from music game cards and play them in YouTube Music.</string>
     <string name="camera_permission_grant">Allow Camera</string>
@@ -25,7 +26,8 @@
     <string name="history_hidden_label">Tap row to reveal song</string>
     <string name="history_match_direct">Direct match</string>
     <string name="history_match_search">Search fallback</string>
-    <string name="error_invalid_link">Not a supported Spotify music link.</string>
+    <string name="error_invalid_link">Not a supported Hitster or Spotify music link.</string>
+    <string name="error_unknown_hitster_card">Hitster card %1$s #%2$d is not in the offline catalog yet.</string>
     <string name="error_network">Couldn\'t reach the music service. Try scanning again.</string>
     <string name="error_open_playback">No app available to open YouTube Music links.</string>
     <string name="unknown_artist">Unknown artist</string>

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+/** Retrieves track title and optional artist metadata for a resolved Spotify track ID. */
 interface SpotifyMetadataClient {
     suspend fun fetchMetadata(track: SpotifyTrack): SpotifyTrackMetadata?
 }
@@ -47,11 +48,14 @@ class OkHttpSpotifyMetadataClient(
 
     override suspend fun fetchMetadata(track: SpotifyTrack): SpotifyTrackMetadata? =
         withContext(ioDispatcher) {
+            // Prefer OpenGraph HTML tags because Spotify's track page usually includes the artist
+            // via `music:musician_description` or `og:description` without needing an API key.
             val ogMetadata = fetchOpenGraph(track)
             if (ogMetadata != null && !ogMetadata.artist.isNullOrBlank()) {
                 return@withContext ogMetadata
             }
 
+            // Fill missing title/artist fields from Spotify's lightweight public oEmbed JSON.
             val oEmbed = fetchOEmbed(track)
             val title =
                 ogMetadata?.title?.takeIf { it.isNotBlank() }

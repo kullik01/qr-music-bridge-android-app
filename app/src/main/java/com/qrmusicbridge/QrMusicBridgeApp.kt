@@ -11,6 +11,8 @@
 package com.qrmusicbridge
 
 import android.app.Application
+import com.qrmusicbridge.data.GzipTsvHitsterCatalog
+import com.qrmusicbridge.data.HitsterCatalog
 import com.qrmusicbridge.data.OkHttpRedirectResolver
 import com.qrmusicbridge.data.OkHttpSpotifyMetadataClient
 import com.qrmusicbridge.data.OkHttpYouTubeMusicSearchClient
@@ -20,7 +22,12 @@ import com.qrmusicbridge.playback.PlaybackLauncher
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 
-/** Application-scoped manual dependency container for the scanner pipeline. */
+/**
+ * Application-scoped manual dependency container for the scanner pipeline.
+ *
+ * Keeping wiring flat here avoids DI framework overhead for a single-screen utility while still
+ * allowing every network/catalog dependency to be swapped cleanly in JVM unit tests.
+ */
 class QrMusicBridgeApp : Application() {
 
     val okHttpClient: OkHttpClient by lazy {
@@ -31,13 +38,23 @@ class QrMusicBridgeApp : Application() {
             .build()
     }
 
+    /** Offline Hitster card database bundled inside `app/src/main/assets/hitster_catalog.dat`. */
+    val hitsterCatalog: HitsterCatalog by lazy {
+        GzipTsvHitsterCatalog(openStream = { assets.open(HITSTER_CATALOG_ASSET) })
+    }
+
     val trackResolver: TrackResolver by lazy {
         TrackResolverRepository(
             redirectResolver = OkHttpRedirectResolver(client = okHttpClient),
             spotifyMetadataClient = OkHttpSpotifyMetadataClient(client = okHttpClient),
             youTubeMusicSearchClient = OkHttpYouTubeMusicSearchClient(client = okHttpClient),
+            hitsterCatalog = hitsterCatalog,
         )
     }
 
     val playbackLauncher: PlaybackLauncher by lazy { PlaybackLauncher(applicationContext) }
+
+    companion object {
+        private const val HITSTER_CATALOG_ASSET = "hitster_catalog.dat"
+    }
 }

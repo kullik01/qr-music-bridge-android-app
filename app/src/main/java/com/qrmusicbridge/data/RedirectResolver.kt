@@ -18,11 +18,18 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+/** Resolves shortened or game-hosted HTTP URLs to a canonical Spotify track identifier. */
 interface RedirectResolver {
     suspend fun resolveToSpotifyTrack(url: String): SpotifyTrack?
 }
 
-/** Follows HTTP redirect hops manually so custom `spotify:track:` locations are caught safely. */
+/**
+ * Follows HTTP redirect hops manually so custom `spotify:track:` locations are caught safely.
+ *
+ * OkHttp's built-in redirect follower rejects non-HTTP schemes and hides intermediate `Location`
+ * headers, so disabling auto-redirects lets us inspect each hop, break redirect loops via
+ * [visited], and stop immediately as soon as a Spotify track ID is discovered.
+ */
 class OkHttpRedirectResolver(
     client: OkHttpClient,
     private val maxRedirects: Int = DEFAULT_MAX_REDIRECTS,
@@ -38,10 +45,12 @@ class OkHttpRedirectResolver(
             val visited = mutableSetOf<String>()
 
             repeat(maxRedirects + 1) {
+                // Stop immediately if the current URL already names a Spotify track.
                 SpotifyUrlParser.parseTrack(currentUrl)?.let {
                     return@withContext it
                 }
 
+                // Guard against non-HTTP schemes and cyclic redirect chains.
                 if (!SpotifyUrlParser.isHttpUrl(currentUrl) || !visited.add(currentUrl)) {
                     return@withContext null
                 }
