@@ -66,7 +66,11 @@ class OkHttpSpotifyMetadataClient(
                 ogMetadata?.artist?.takeIf { it.isNotBlank() }
                     ?: oEmbed?.authorName?.trim()?.takeIf { it.isNotBlank() }
 
-            SpotifyTrackMetadata(title = title, artist = artist)
+            SpotifyTrackMetadata(
+                title = title,
+                artist = artist,
+                releaseYear = ogMetadata?.releaseYear,
+            )
         }
 
     private fun fetchOpenGraph(track: SpotifyTrack): SpotifyTrackMetadata? {
@@ -158,11 +162,40 @@ class OkHttpSpotifyMetadataClient(
                 return null
             }
 
+            val description = tags["og:description"]
             val artist =
                 tags["music:musician_description"]?.takeIf { it.isNotBlank() }
-                    ?: parseArtistFromDescription(tags["og:description"], cleanTitle)
+                    ?: parseArtistFromDescription(description, cleanTitle)
+            val releaseYear = parseYearFromDescription(description)
 
-            return SpotifyTrackMetadata(title = cleanTitle, artist = artist)
+            return SpotifyTrackMetadata(
+                title = cleanTitle,
+                artist = artist,
+                releaseYear = releaseYear,
+            )
+        }
+
+        internal fun parseYearFromDescription(description: String?): Int? {
+            val raw = description?.trim().orEmpty()
+            if (raw.isEmpty()) {
+                return null
+            }
+
+            val withoutPrefix = raw.replace(LISTEN_TO_PREFIX_REGEX, "").trim().trimEnd('.').trim()
+            val segments =
+                if (withoutPrefix.contains('·') || withoutPrefix.contains('•')) {
+                    withoutPrefix
+                        .split('·', '•')
+                        .map { it.trim().trimEnd('.').trim() }
+                        .filter { it.isNotEmpty() }
+                } else {
+                    listOf(withoutPrefix)
+                }
+
+            return segments
+                .firstOrNull { YEAR_REGEX.matches(it) }
+                ?.toIntOrNull()
+                ?.takeIf { it in 1900..2099 }
         }
 
         internal fun parseArtistFromDescription(description: String?, title: String): String? {

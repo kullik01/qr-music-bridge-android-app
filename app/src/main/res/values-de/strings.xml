@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QR Music Bridge</string>
+    <string name="launcher_label">Music Bridge</string>
+    <string name="camera_permission_title">Kamerazugriff benötigt</string>
+    <string name="camera_permission_rationale">Erlaube den Kamerazugriff, um QR-Codes von Musikspielkarten zu scannen und direkt in YouTube Music abzuspielen.</string>
+    <string name="camera_permission_grant">Kamera erlauben</string>
+    <string name="camera_permission_settings">App-Einstellungen öffnen</string>
+    <string name="torch_on">Taschenlampe einschalten</string>
+    <string name="torch_off">Taschenlampe ausschalten</string>
+    <string name="open_history">Scan-Verlauf</string>
+    <string name="scanner_hint">Halte die Kamera auf den QR-Code einer Karte</string>
+    <string name="scanner_resolving">Song wird gesucht…</string>
+    <string name="status_launched_direct">Song an YouTube Music gesendet</string>
+    <string name="status_launched_search">Suche in YouTube Music geöffnet</string>
+    <string name="status_ready">Bereit für die nächste Karte</string>
+    <string name="action_replay">Nochmal</string>
+    <string name="action_reveal_hold">Halten zum Aufdecken</string>
+    <string name="action_hide">Verbergen</string>
+    <string name="reveal_dialog_title">Letzten Song aufdecken?</string>
+    <string name="reveal_dialog_message">Titel, Interpret und Erscheinungsjahr werden angezeigt. Stellt sicher, dass alle fertig geraten haben.</string>
+    <string name="reveal_dialog_confirm">Aufdecken</string>
+    <string name="reveal_dialog_cancel">Abbrechen</string>
+    <string name="history_title">Scan-Verlauf</string>
+    <string name="action_clear_history">Neues Spiel</string>
+    <string name="history_entry_meta">Scan #%1$d · %2$s · %3$s</string>
+    <string name="history_empty">Noch keine Karten gescannt.</string>
+    <string name="history_hidden_label">Tippen, um den Song aufzudecken</string>
+    <string name="history_match_direct">Direkttreffer</string>
+    <string name="history_match_search">Such-Fallback</string>
+    <string name="error_invalid_link">Kein unterstützter Hitster- oder Spotify-Link.</string>
+    <string name="error_unknown_hitster_card">Hitster-Karte %1$s #%2$d ist noch nicht im Offline-Katalog.</string>
+    <string name="error_network">Musikdienst nicht erreichbar. Bitte erneut scannen.</string>
+    <string name="error_open_playback">Keine App zum Öffnen von YouTube-Music-Links gefunden.</string>
+    <string name="unknown_artist">Unbekannter Interpret</string>
+</resources>

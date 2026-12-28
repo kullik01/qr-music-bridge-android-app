@@ -180,6 +180,7 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
                         entries = uiState.history,
                         onToggleReveal = viewModel::onToggleHistoryReveal,
                         onReplayEntry = viewModel::onReplayHistoryEntry,
+                        onClearHistory = viewModel::onClearHistory,
                         onDismiss = viewModel::onCloseHistory,
                     )
                 }
@@ -506,8 +507,16 @@ private fun BottomStatusArea(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            val artistLabel =
+                                lastTrack.artist ?: stringResource(R.string.unknown_artist)
+                            val subtitle =
+                                if (lastTrack.releaseYear != null) {
+                                    "$artistLabel · ${lastTrack.releaseYear}"
+                                } else {
+                                    artistLabel
+                                }
                             Text(
-                                text = lastTrack.artist ?: stringResource(R.string.unknown_artist),
+                                text = subtitle,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

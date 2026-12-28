@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ fun ScanHistorySheet(
     entries: List<ScanHistoryEntry>,
     onToggleReveal: (Long) -> Unit,
     onReplayEntry: (Long) -> Unit,
+    onClearHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -79,10 +81,21 @@ fun ScanHistorySheet(
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)
         ) {
-            Text(
-                text = stringResource(R.string.history_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.history_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (entries.isNotEmpty()) {
+                    TextButton(onClick = onClearHistory) {
+                        Text(text = stringResource(R.string.action_clear_history))
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
 
             if (entries.isEmpty()) {
@@ -130,6 +143,12 @@ private fun HistoryRow(
         }
     val hiddenLabel = stringResource(R.string.history_hidden_label)
     val artistLabel = entry.track.artist ?: stringResource(R.string.unknown_artist)
+    val detailLabel =
+        if (entry.track.releaseYear != null) {
+            "$artistLabel · ${entry.track.releaseYear}"
+        } else {
+            artistLabel
+        }
 
     Row(
         modifier =
@@ -138,7 +157,13 @@ private fun HistoryRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Scan #${entry.scanNumber} · $formattedTime · $matchLabel",
+                text =
+                    stringResource(
+                        R.string.history_entry_meta,
+                        entry.scanNumber,
+                        formattedTime,
+                        matchLabel,
+                    ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -153,7 +178,7 @@ private fun HistoryRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = artistLabel,
+                    text = detailLabel,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -162,7 +187,7 @@ private fun HistoryRow(
             } else {
                 SpoilerMaskedContent(
                     title = entry.track.title,
-                    artist = artistLabel,
+                    artist = detailLabel,
                     hiddenContentDescription = hiddenLabel,
                 )
             }

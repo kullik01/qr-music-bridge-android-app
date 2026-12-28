@@ -59,6 +59,7 @@ class SpotifyMetadataClientTest {
 
         assertEquals("Bohemian Rhapsody", metadata?.title)
         assertEquals("Queen", metadata?.artist)
+        assertEquals(1975, metadata?.releaseYear)
         assertEquals("Bohemian Rhapsody Queen", metadata?.toSearchQuery())
     }
 
@@ -146,6 +147,7 @@ class SpotifyMetadataClientTest {
 
         assertEquals("Dreams", metadata?.title)
         assertEquals("Fleetwood Mac", metadata?.artist)
+        assertNull(metadata?.releaseYear)
     }
 
     @Test

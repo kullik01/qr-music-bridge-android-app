@@ -7,8 +7,8 @@ Reads MIT-licensed CSV playlists and gameset Spotify mappings from a local check
 https://github.com/Rudi-Regentonne/hitster-playlists (derived from Andreas Gruber's
 songseeker-hitster-playlists) and outputs a deterministic gzip-compressed TSV catalog.
 
-Output TSV columns (7 tab-separated fields per line):
-    edition_key  sku  card_number  spotify_track_id  youtube_video_id  title  artist
+Output TSV columns (8 tab-separated fields per line):
+    edition_key  sku  card_number  spotify_track_id  youtube_video_id  title  artist  release_year
 """
 
 from __future__ import annotations
@@ -89,6 +89,15 @@ def extract_youtube_id(raw_url: str | None) -> str:
     return match.group(1) if match else ""
 
 
+def extract_year(raw_year: str | None) -> str:
+    text = clean_field(raw_year)
+    if text.isdigit():
+        year = int(text)
+        if 1900 <= year <= 2099:
+            return str(year)
+    return ""
+
+
 def load_json_gamesets(source_dir: Path) -> dict[str, dict]:
     gamesets: dict[str, dict] = {}
     for filename in ("spotify.json", "new_spotify.json"):
@@ -126,8 +135,8 @@ def build_catalog(source_dir: Path, output_path: Path) -> tuple[int, int]:
     json_gamesets = load_json_gamesets(source_dir)
     consumed_skus: set[str] = set()
 
-    # Keyed by (edition_key, card_number) -> (sku, spotify_id, video_id, title, artist)
-    rows: dict[tuple[str, int], tuple[str, str, str, str, str]] = {}
+    # Keyed by (edition_key, card_number) -> (sku, spotify_id, video_id, title, artist, year)
+    rows: dict[tuple[str, int], tuple[str, str, str, str, str, str]] = {}
 
     csv_files = sorted(p for p in playlists_dir.iterdir() if p.suffix == ".csv")
 
@@ -150,13 +159,21 @@ def build_catalog(source_dir: Path, output_path: Path) -> tuple[int, int]:
                     card_num = int(num_raw)
                     title = clean_field(record.get("Title"))
                     artist = clean_field(record.get("Artist"))
+                    year = extract_year(record.get("Year"))
                     video_id = extract_youtube_id(record.get("URL"))
                     spotify_id = json_cards.get(card_num, "")
-                    rows[(edition_key, card_num)] = (sku, spotify_id, video_id, title, artist)
+                    rows[(edition_key, card_num)] = (
+                        sku,
+                        spotify_id,
+                        video_id,
+                        title,
+                        artist,
+                        year,
+                    )
 
             for card_num, spotify_id in json_cards.items():
                 if (edition_key, card_num) not in rows:
-                    rows[(edition_key, card_num)] = (sku, spotify_id, "", "", "")
+                    rows[(edition_key, card_num)] = (sku, spotify_id, "", "", "", "")
             continue
 
         base_match = BASE_FILENAME_RE.match(csv_path.name)
@@ -204,13 +221,14 @@ def build_catalog(source_dir: Path, output_path: Path) -> tuple[int, int]:
             card_num = int(clean_field(record.get("Card#")))
             title = clean_field(record.get("Title"))
             artist = clean_field(record.get("Artist"))
+            year = extract_year(record.get("Year"))
             video_id = extract_youtube_id(record.get("URL"))
             spotify_id = json_cards.get(card_num, "")
-            rows[(edition_key, card_num)] = (sku, spotify_id, video_id, title, artist)
+            rows[(edition_key, card_num)] = (sku, spotify_id, video_id, title, artist, year)
 
         for card_num, spotify_id in json_cards.items():
             if (edition_key, card_num) not in rows:
-                rows[(edition_key, card_num)] = (sku, spotify_id, "", "", "")
+                rows[(edition_key, card_num)] = (sku, spotify_id, "", "", "", "")
 
     # Third pass: remaining JSON-only gamesets not yet represented by a CSV file
     for sku, gs in sorted(json_gamesets.items()):
@@ -219,7 +237,7 @@ def build_catalog(source_dir: Path, output_path: Path) -> tuple[int, int]:
         edition_key = f"{gs['country']}/{sku}"
         for card_num, spotify_id in gs["cards"].items():
             if (edition_key, card_num) not in rows:
-                rows[(edition_key, card_num)] = (sku, spotify_id, "", "", "")
+                rows[(edition_key, card_num)] = (sku, spotify_id, "", "", "", "")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     sorted_items = sorted(rows.items(), key=lambda item: (item[0][0], item[0][1]))
@@ -227,10 +245,17 @@ def build_catalog(source_dir: Path, output_path: Path) -> tuple[int, int]:
 
     with output_path.open("wb") as raw_file:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, compresslevel=9, mtime=0) as gz:
-            for (edition_key, card_num), (sku, spotify_id, video_id, title, artist) in sorted_items:
+            for (edition_key, card_num), (
+                sku,
+                spotify_id,
+                video_id,
+                title,
+                artist,
+                year,
+            ) in sorted_items:
                 line = (
                     f"{edition_key}\t{sku}\t{card_num}\t"
-                    f"{spotify_id}\t{video_id}\t{title}\t{artist}\n"
+                    f"{spotify_id}\t{video_id}\t{title}\t{artist}\t{year}\n"
                 )
                 gz.write(line.encode("utf-8"))
 

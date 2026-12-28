@@ -33,8 +33,9 @@ object EmptyHitsterCatalog : HitsterCatalog {
 /**
  * Lazy streaming reader for the bundled gzipped TSV Hitster catalog (`hitster_catalog.dat`).
  *
- * Each TSV row contains 7 fields:
- * `edition_key\tsku\tcard_number\tspotify_track_id\tyoutube_video_id\ttitle\tartist`.
+ * Each TSV row contains 7 or 8 tab-separated fields:
+ * `edition_key\tsku\tcard_number\tspotify_track_id\tyoutube_video_id\ttitle\tartist` plus an
+ * optional `release_year` column.
  *
  * Editions and SKUs are loaded on demand and cached in memory so scanning a deck only decompresses
  * the asset once per edition rather than holding all 48,000+ cards in RAM at app startup.
@@ -129,6 +130,11 @@ class GzipTsvHitsterCatalog(
                                 youtubeVideoId = parts[4].emptyToNull(),
                                 title = parts[5].emptyToNull(),
                                 artist = parts[6].emptyToNull(),
+                                // Column 8 is optional so legacy 7-column fixtures still load.
+                                releaseYear =
+                                    parts.getOrNull(7)?.trim()?.toIntOrNull()?.takeIf {
+                                        it in MIN_RELEASE_YEAR..MAX_RELEASE_YEAR
+                                    },
                             )
 
                         if (matchesEdition) {
@@ -179,6 +185,8 @@ class GzipTsvHitsterCatalog(
 
     companion object {
         private const val COLUMN_COUNT = 7
+        private const val MIN_RELEASE_YEAR = 1900
+        private const val MAX_RELEASE_YEAR = 2099
 
         // Shared regional base decks used when a country code has no standalone original CSV.
         private val REGIONAL_BASE_FALLBACKS =

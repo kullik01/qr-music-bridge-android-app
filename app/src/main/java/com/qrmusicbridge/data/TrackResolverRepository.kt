@@ -82,7 +82,12 @@ class TrackResolverRepository(
         // for the clean studio album Art Track (no music-video intros) and fall back straight to
         // the catalog's verified YouTube video ID if InnerTube is offline or finds no match.
         if (!entry.title.isNullOrBlank()) {
-            val metadata = SpotifyTrackMetadata(title = entry.title, artist = entry.artist)
+            val metadata =
+                SpotifyTrackMetadata(
+                    title = entry.title,
+                    artist = entry.artist,
+                    releaseYear = entry.releaseYear,
+                )
             val searchQuery = metadata.toSearchQuery()
             val videoId =
                 youTubeMusicSearchClient.findTopSongVideoId(searchQuery) ?: entry.youtubeVideoId
@@ -93,6 +98,7 @@ class TrackResolverRepository(
                 title = metadata.title,
                 artist = metadata.artist,
                 trackId = trackId,
+                releaseYear = metadata.releaseYear,
             )
         }
 
@@ -111,6 +117,7 @@ class TrackResolverRepository(
                     title = "Hitster #${entry.cardNumber}",
                     artist = entry.artist,
                     spotifyTrackId = "${entry.editionKey}#${entry.cardNumber}",
+                    releaseYear = entry.releaseYear,
                 )
             )
         }
@@ -134,6 +141,7 @@ class TrackResolverRepository(
             title = metadata.title,
             artist = metadata.artist,
             trackId = track.id,
+            releaseYear = metadata.releaseYear,
         )
     }
 
@@ -143,6 +151,7 @@ class TrackResolverRepository(
         title: String,
         artist: String?,
         trackId: String,
+        releaseYear: Int?,
     ): ResolutionResult.Success {
         val resolvedTrack =
             if (videoId != null) {
@@ -152,6 +161,7 @@ class TrackResolverRepository(
                     title = title,
                     artist = artist,
                     spotifyTrackId = trackId,
+                    releaseYear = releaseYear,
                 )
             } else {
                 ResolvedTrack(
@@ -160,6 +170,7 @@ class TrackResolverRepository(
                     title = title,
                     artist = artist,
                     spotifyTrackId = trackId,
+                    releaseYear = releaseYear,
                 )
             }
         return ResolutionResult.Success(resolvedTrack)

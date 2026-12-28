@@ -35,6 +35,7 @@ data class HitsterCatalogEntry(
     val youtubeVideoId: String?,
     val title: String?,
     val artist: String?,
+    val releaseYear: Int? = null,
 )
 
 /** Canonical Spotify track identifier and web URL used for metadata lookups. */
@@ -43,8 +44,12 @@ data class SpotifyTrack(
     val canonicalUrl: String = "https://open.spotify.com/track/$id",
 )
 
-/** Track title and optional artist extracted from Spotify metadata or the Hitster catalog. */
-data class SpotifyTrackMetadata(val title: String, val artist: String?) {
+/** Track title, optional artist, and optional release year for playback and reveal UI. */
+data class SpotifyTrackMetadata(
+    val title: String,
+    val artist: String?,
+    val releaseYear: Int? = null,
+) {
     /** Builds a YouTube Music search query avoiding duplicate artist text when already in title. */
     fun toSearchQuery(): String {
         val cleanTitle = title.trim()
@@ -67,6 +72,7 @@ data class ResolvedTrack(
     val title: String,
     val artist: String?,
     val spotifyTrackId: String,
+    val releaseYear: Int? = null,
 )
 
 /** Outcome of resolving a scanned QR payload or shared link through the music pipeline. */

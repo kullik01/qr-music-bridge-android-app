@@ -30,7 +30,8 @@ class TrackResolverRepositoryTest {
         val repo =
             TrackResolverRepository(
                 redirectResolver = FakeRedirectResolver(null),
-                spotifyMetadataClient = FakeMetadataClient(SpotifyTrackMetadata("Africa", "Toto")),
+                spotifyMetadataClient =
+                    FakeMetadataClient(SpotifyTrackMetadata("Africa", "Toto", releaseYear = 1982)),
                 youTubeMusicSearchClient = FakeYtmSearchClient("FTQbiNvZqaY"),
             )
 
@@ -42,6 +43,7 @@ class TrackResolverRepositoryTest {
         assertEquals("https://music.youtube.com/watch?v=FTQbiNvZqaY", track.playbackUrl)
         assertEquals("Africa", track.title)
         assertEquals("Toto", track.artist)
+        assertEquals(1982, track.releaseYear)
     }
 
     @Test
@@ -77,6 +79,7 @@ class TrackResolverRepositoryTest {
                 youtubeVideoId = "q0hyYWKXF0Q",
                 title = "Dance Monkey",
                 artist = "Tones And I",
+                releaseYear = 2019,
             )
         val repo =
             TrackResolverRepository(
@@ -94,6 +97,7 @@ class TrackResolverRepositoryTest {
         assertEquals("https://music.youtube.com/watch?v=ytmStudioId1", track.playbackUrl)
         assertEquals("Dance Monkey", track.title)
         assertEquals("Tones And I", track.artist)
+        assertEquals(2019, track.releaseYear)
         assertEquals("5ZULALImTm80tzUbYQYM9d", track.spotifyTrackId)
         assertFalse(redirect.called)
         assertFalse(metadata.called)

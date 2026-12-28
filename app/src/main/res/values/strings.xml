@@ -18,10 +18,12 @@
     <string name="action_reveal_hold">Hold to Reveal</string>
     <string name="action_hide">Hide</string>
     <string name="reveal_dialog_title">Reveal last song?</string>
-    <string name="reveal_dialog_message">This will show the song title and artist on screen. Make sure players are ready to stop guessing.</string>
+    <string name="reveal_dialog_message">This will show the song title, artist, and release year on screen. Make sure players are ready to stop guessing.</string>
     <string name="reveal_dialog_confirm">Reveal</string>
     <string name="reveal_dialog_cancel">Cancel</string>
     <string name="history_title">Scan History</string>
+    <string name="action_clear_history">New game</string>
+    <string name="history_entry_meta">Scan #%1$d · %2$s · %3$s</string>
     <string name="history_empty">No cards scanned yet.</string>
     <string name="history_hidden_label">Tap row to reveal song</string>
     <string name="history_match_direct">Direct match</string>

@@ -144,6 +144,35 @@ class ScannerViewModelTest {
     }
 
     @Test
+    fun onClearHistory_resetsHistoryLastTrackScanNumberAndDebounce() = runTest {
+        val resolver = CountingFakeResolver()
+        val viewModel =
+            ScannerViewModel(
+                trackResolver = resolver,
+                clock = { fakeClockMs },
+                debounceWindowMs = 5_000L,
+            )
+
+        viewModel.onQrDetected("https://open.spotify.com/track/1")
+        advanceUntilIdle()
+        viewModel.onRevealLastScan()
+        assertEquals(1, viewModel.uiState.value.history.size)
+        assertTrue(viewModel.uiState.value.isLastScanRevealed)
+
+        viewModel.onClearHistory()
+
+        assertTrue(viewModel.uiState.value.history.isEmpty())
+        assertEquals(null, viewModel.uiState.value.lastResolvedTrack)
+        assertFalse(viewModel.uiState.value.isLastScanRevealed)
+
+        // Same QR immediately after starting a new game is accepted and numbered #1 again.
+        viewModel.onQrDetected("https://open.spotify.com/track/1")
+        advanceUntilIdle()
+        assertEquals(2, resolver.callCount)
+        assertEquals(1, viewModel.uiState.value.history.single().scanNumber)
+    }
+
+    @Test
     fun onQrDetected_whileHistoryOpen_ignoresFrame() = runTest {
         val resolver = CountingFakeResolver()
         val viewModel = ScannerViewModel(trackResolver = resolver, clock = { fakeClockMs })

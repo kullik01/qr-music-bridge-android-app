@@ -11,9 +11,12 @@
 package com.qrmusicbridge.camera
 
 import android.util.Log
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.ViewGroup
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -32,12 +35,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Full-bleed CameraX preview bound to the back camera and lifecycle owner.
  *
- * Uses `STRATEGY_KEEP_ONLY_LATEST` on a single background executor so slow frames are dropped
- * instead of queuing behind ML Kit, keeping QR detection responsive during game nights.
+ * Supports tap-to-focus (AF/AE metering with automatic reset after 3 seconds) and pinch-to-zoom
+ * (clamped to `4x` for crisp glossy-card reads). Uses `STRATEGY_KEEP_ONLY_LATEST` on a single
+ * background executor so slow frames are dropped instead of queuing behind ML Kit.
  */
 @Composable
 fun CameraPreview(
@@ -68,6 +73,52 @@ fun CameraPreview(
                 implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             }
         }
+
+    // Wire pinch-to-zoom and tap-to-focus whenever the camera binds or rebinds.
+    DisposableEffect(previewView, boundCamera) {
+        val camera = boundCamera
+        if (camera == null) {
+            previewView.setOnTouchListener(null)
+            return@DisposableEffect onDispose {}
+        }
+
+        val scaleDetector =
+            ScaleGestureDetector(
+                context,
+                object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScale(detector: ScaleGestureDetector): Boolean {
+                        val zoomState = camera.cameraInfo.zoomState.value ?: return false
+                        val maxZoom = minOf(zoomState.maxZoomRatio, MAX_ZOOM_RATIO)
+                        val targetZoom =
+                            (zoomState.zoomRatio * detector.scaleFactor).coerceIn(
+                                zoomState.minZoomRatio,
+                                maxZoom,
+                            )
+                        camera.cameraControl.setZoomRatio(targetZoom)
+                        return true
+                    }
+                },
+            )
+
+        previewView.setOnTouchListener { view, event ->
+            scaleDetector.onTouchEvent(event)
+            if (!scaleDetector.isInProgress && event.action == MotionEvent.ACTION_UP) {
+                val point = previewView.meteringPointFactory.createPoint(event.x, event.y)
+                val action =
+                    FocusMeteringAction.Builder(
+                            point,
+                            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+                        )
+                        .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                        .build()
+                camera.cameraControl.startFocusAndMetering(action)
+                view.performClick()
+            }
+            true
+        }
+
+        onDispose { previewView.setOnTouchListener(null) }
+    }
 
     LaunchedEffect(boundCamera, isTorchEnabled) {
         val camera = boundCamera ?: return@LaunchedEffect
@@ -135,3 +186,5 @@ fun CameraPreview(
 
     AndroidView(factory = { previewView }, modifier = modifier)
 }
+
+private const val MAX_ZOOM_RATIO = 4f

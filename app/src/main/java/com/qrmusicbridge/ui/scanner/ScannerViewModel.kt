@@ -203,6 +203,20 @@ class ScannerViewModel(
         _uiState.update { it.copy(isHistorySheetOpen = false) }
     }
 
+    /** Resets session history, revealed card state, scan numbering, and duplicate debounce. */
+    fun onClearHistory() {
+        lastScannedRawValue = null
+        lastScannedTimestampMs = Long.MIN_VALUE
+        nextScanNumber = 1
+        _uiState.update { current ->
+            current.copy(
+                lastResolvedTrack = null,
+                isLastScanRevealed = false,
+                history = emptyList(),
+            )
+        }
+    }
+
     fun onToggleHistoryReveal(entryId: Long) {
         _uiState.update { current ->
             current.copy(

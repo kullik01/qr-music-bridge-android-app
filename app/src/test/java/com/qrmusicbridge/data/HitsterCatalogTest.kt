@@ -25,13 +25,14 @@ class HitsterCatalogTest {
 
     private val sampleTsv =
         listOf(
-                "de\taaaa0002\t268\t5ZULALImTm80tzUbYQYM9d\tq0hyYWKXF0Q\tDance Monkey\tTones And I",
+                "de\taaaa0002\t268\t5ZULALImTm80tzUbYQYM9d\tq0hyYWKXF0Q\t" +
+                    "Dance Monkey\tTones And I\t2019",
                 "de/aaaa0015\taaaa0015\t3\t0ikz6tENMONtK6qGkOrU3c\tc5DGcQoBC9k\t" +
-                    "Wake Me Up Before You Go-Go\tWham!",
+                    "Wake Me Up Before You Go-Go\tWham!\t1984",
                 "global/aaaa0054\taaaa0054\t1\t4qjrCkcVbsYlitCqbBkeKe\tYRSmToaXySU\t" +
-                    "Colors Of The Wind\tVanessa Williams",
+                    "Colors Of The Wind\tVanessa Williams\t1995",
                 "nordics\t\t42\t\tdQw4w9WgXcQ\tNever Gonna Give You Up\tRick Astley",
-                "us/aaab0001\taaab0001\t10\t0KMGxYKeUzK9wc5DZCt3HT\t\t\t",
+                "us/aaab0001\taaab0001\t10\t0KMGxYKeUzK9wc5DZCt3HT\t\t\t\t",
             )
             .joinToString("\n", postfix = "\n")
 
@@ -53,6 +54,7 @@ class HitsterCatalogTest {
         assertEquals("Tones And I", baseMatch?.artist)
         assertEquals("q0hyYWKXF0Q", baseMatch?.youtubeVideoId)
         assertEquals("5ZULALImTm80tzUbYQYM9d", baseMatch?.spotifyTrackId)
+        assertEquals(2019, baseMatch?.releaseYear)
         assertEquals(1, openCount)
 
         // Second lookup on the same cached edition or its original SKU does not reopen the stream.
@@ -82,6 +84,8 @@ class HitsterCatalogTest {
         val swedenFallback =
             catalog.findCard(HitsterCard(country = "se", sku = null, cardNumber = 42))
         assertEquals("Never Gonna Give You Up", swedenFallback?.title)
+        // Legacy 7-column TSV row without a release year remains valid with null year.
+        assertNull(swedenFallback?.releaseYear)
     }
 
     @Test
@@ -115,16 +119,19 @@ class HitsterCatalogTest {
 
         val deOriginal = catalog.findCard(HitsterCard(country = "de", sku = null, cardNumber = 268))
         assertEquals("Dance Monkey", deOriginal?.title)
+        assertEquals(2019, deOriginal?.releaseYear)
         assertTrue(!deOriginal?.youtubeVideoId.isNullOrBlank())
 
         val deGuiltyPleasures =
             catalog.findCard(HitsterCard(country = "de", sku = "aaaa0015", cardNumber = 3))
         assertEquals("Wake Me Up Before You Go-Go", deGuiltyPleasures?.title)
         assertEquals("Wham!", deGuiltyPleasures?.artist)
+        assertEquals(1984, deGuiltyPleasures?.releaseYear)
 
         val ukOriginal = catalog.findCard(HitsterCard(country = "gb", sku = null, cardNumber = 1))
         assertEquals("If You Leave Me Now", ukOriginal?.title)
         assertEquals("Chicago", ukOriginal?.artist)
+        assertEquals(1976, ukOriginal?.releaseYear)
     }
 
     private fun gzipBytes(content: String): ByteArray {
