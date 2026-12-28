@@ -43,3 +43,7 @@ captures/
 *.aab
 *.ap_
 *.dex
+
+# Release signing keys
+*.jks
+*.keystore

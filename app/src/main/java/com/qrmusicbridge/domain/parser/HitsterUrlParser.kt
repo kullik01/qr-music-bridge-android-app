@@ -30,6 +30,49 @@ object HitsterUrlParser {
         Regex("""^([a-z]{2,8})-([a-z]{4}\d{4})$""", RegexOption.IGNORE_CASE)
     private val COUNTRY_OR_LOCALE_REGEX =
         Regex("""^[a-z]{2,8}(?:-[a-z]{2})?$""", RegexOption.IGNORE_CASE)
+    private val MANUAL_TOKEN_SPLIT_REGEX = Regex("""[\s/]+""")
+
+    /**
+     * Converts shorthand manual entries (such as `"de 268"`, `"de #268"`, `"de/aaaa0015 3"`, or
+     * `"aaaa0015 #3"`) into canonical `https://www.hitstergame.com/...` URLs. Full links are
+     * returned trimmed unchanged so Spotify, YouTube, and Hitster URLs share the same resolver.
+     */
+    fun normalizeManualInput(rawInput: String): String {
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty() || trimmed.contains("://") || trimmed.contains('.')) {
+            return trimmed
+        }
+
+        val tokens =
+            trimmed
+                .split(MANUAL_TOKEN_SPLIT_REGEX)
+                .map { it.trim().trimStart('#') }
+                .filter { it.isNotEmpty() }
+
+        if (tokens.size == 2) {
+            val first = tokens[0].lowercase()
+            val number = tokens[1]
+            if (CARD_NUMBER_REGEX.matches(number) && (number.toIntOrNull() ?: 0) > 0) {
+                if (SKU_REGEX.matches(first) || COUNTRY_OR_LOCALE_REGEX.matches(first)) {
+                    return "https://www.hitstergame.com/$first/$number"
+                }
+            }
+        } else if (tokens.size == 3) {
+            val country = tokens[0].lowercase()
+            val sku = tokens[1].lowercase()
+            val number = tokens[2]
+            if (
+                COUNTRY_OR_LOCALE_REGEX.matches(country) &&
+                    SKU_REGEX.matches(sku) &&
+                    CARD_NUMBER_REGEX.matches(number) &&
+                    (number.toIntOrNull() ?: 0) > 0
+            ) {
+                return "https://www.hitstergame.com/$country/$sku/$number"
+            }
+        }
+
+        return trimmed
+    }
 
     // Optional path prefixes that appear on Hitster card decks (e.g. Nordics `/resources/songs/`).
     private val FILLER_SEGMENTS =

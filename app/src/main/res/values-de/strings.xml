@@ -9,6 +9,11 @@
     <string name="torch_on">Taschenlampe einschalten</string>
     <string name="torch_off">Taschenlampe ausschalten</string>
     <string name="open_history">Scan-Verlauf</string>
+    <string name="open_manual_entry">Karte oder Link eingeben</string>
+    <string name="manual_entry_title">Karte oder Link eingeben</string>
+    <string name="manual_entry_hint">Bei zerkratzten oder spiegelnden Karten gib einen Hitster-Code ein (z. B. de 268 oder de/aaaa0015 3) oder füge einen Hitster-, Spotify-, YouTube- oder Rockster-Link ein.</string>
+    <string name="manual_entry_placeholder">de 268 oder https://…</string>
+    <string name="manual_entry_play">Abspielen</string>
     <string name="scanner_hint">Halte die Kamera auf den QR-Code einer Karte</string>
     <string name="scanner_resolving">Song wird gesucht…</string>
     <string name="status_launched_direct">Song an YouTube Music gesendet</string>

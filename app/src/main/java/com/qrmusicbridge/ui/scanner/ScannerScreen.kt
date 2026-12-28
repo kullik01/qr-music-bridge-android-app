@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -38,10 +41,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +69,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -162,6 +168,7 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
                     isTorchEnabled = uiState.isTorchEnabled,
                     historyCount = uiState.history.size,
                     onToggleTorch = viewModel::onToggleTorch,
+                    onOpenManualEntry = viewModel::onOpenManualEntry,
                     onOpenHistory = viewModel::onOpenHistory,
                     modifier =
                         Modifier.align(Alignment.TopCenter)
@@ -191,6 +198,13 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
                         onDismiss = viewModel::onCloseHistory,
                     )
                 }
+
+                if (uiState.isManualEntryOpen) {
+                    ManualEntryDialog(
+                        onSubmit = viewModel::onManualInputSubmitted,
+                        onDismiss = viewModel::onCloseManualEntry,
+                    )
+                }
             }
         }
 
@@ -210,6 +224,7 @@ private fun TopScannerBar(
     isTorchEnabled: Boolean,
     historyCount: Int,
     onToggleTorch: () -> Unit,
+    onOpenManualEntry: () -> Unit,
     onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -246,6 +261,7 @@ private fun TopScannerBar(
         Surface(
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
             shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.weight(1f, fill = false).padding(horizontal = 8.dp),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -261,36 +277,90 @@ private fun TopScannerBar(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
 
-        Surface(
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-            shape = CircleShape,
-        ) {
-            IconButton(onClick = onOpenHistory) {
-                BadgedBox(
-                    badge = {
-                        if (historyCount > 0) {
-                            Badge(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ) {
-                                Text(text = historyCount.coerceAtMost(99).toString())
-                            }
-                        }
-                    }
-                ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                shape = CircleShape,
+            ) {
+                IconButton(onClick = onOpenManualEntry) {
                     Icon(
-                        imageVector = AppIcons.History,
-                        contentDescription = stringResource(R.string.open_history),
+                        imageVector = AppIcons.Keyboard,
+                        contentDescription = stringResource(R.string.open_manual_entry),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                shape = CircleShape,
+            ) {
+                IconButton(onClick = onOpenHistory) {
+                    BadgedBox(
+                        badge = {
+                            if (historyCount > 0) {
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ) {
+                                    Text(text = historyCount.coerceAtMost(99).toString())
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.History,
+                            contentDescription = stringResource(R.string.open_history),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+/** Fallback dialog for damaged/glossy QR cards: accepts Hitster shorthand or any music URL. */
+@Composable
+private fun ManualEntryDialog(onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
+    var input by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.manual_entry_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.manual_entry_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = { Text(stringResource(R.string.manual_entry_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions =
+                        KeyboardActions(onGo = { if (input.isNotBlank()) onSubmit(input) }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSubmit(input) }, enabled = input.isNotBlank()) {
+                Text(stringResource(R.string.manual_entry_play))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.reveal_dialog_cancel)) }
+        },
+    )
 }
 
 @Composable

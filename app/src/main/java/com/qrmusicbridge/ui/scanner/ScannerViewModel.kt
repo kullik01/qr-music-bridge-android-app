@@ -13,10 +13,13 @@ package com.qrmusicbridge.ui.scanner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.qrmusicbridge.data.InMemoryScanHistoryStore
+import com.qrmusicbridge.data.ScanHistoryStore
 import com.qrmusicbridge.data.TrackResolver
 import com.qrmusicbridge.domain.model.ResolutionResult
 import com.qrmusicbridge.domain.model.ResolvedTrack
 import com.qrmusicbridge.domain.model.ScanHistoryEntry
+import com.qrmusicbridge.domain.parser.HitsterUrlParser
 import com.qrmusicbridge.domain.parser.SpotifyUrlParser
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +36,7 @@ data class ScannerUiState(
     val isTorchEnabled: Boolean = false,
     val hasFlashUnit: Boolean = false,
     val isHistorySheetOpen: Boolean = false,
+    val isManualEntryOpen: Boolean = false,
     val lastScanPulseId: Long = 0L,
     val lastResolvedTrack: ResolvedTrack? = null,
     val isLastScanRevealed: Boolean = false,
@@ -60,11 +64,21 @@ sealed interface ScannerEvent {
 /** Coordinates QR debouncing, resolution state, spoiler-free defaults, and scan history. */
 class ScannerViewModel(
     private val trackResolver: TrackResolver,
+    private val historyStore: ScanHistoryStore = InMemoryScanHistoryStore,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val debounceWindowMs: Long = DEFAULT_DEBOUNCE_WINDOW_MS,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ScannerUiState())
+    private val initialHistory = historyStore.load()
+
+    private val _uiState =
+        MutableStateFlow(
+            ScannerUiState(
+                lastResolvedTrack = initialHistory.firstOrNull()?.track,
+                isLastScanRevealed = false,
+                history = initialHistory,
+            )
+        )
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
 
     private val _events = MutableSharedFlow<ScannerEvent>(extraBufferCapacity = 8)
@@ -72,13 +86,13 @@ class ScannerViewModel(
 
     private var lastScannedRawValue: String? = null
     private var lastScannedTimestampMs: Long = Long.MIN_VALUE
-    private var nextScanNumber: Int = 1
+    private var nextScanNumber: Int = (initialHistory.maxOfOrNull { it.scanNumber } ?: 0) + 1
 
     /**
      * Handles raw QR strings delivered from the camera analyzer.
      *
      * Drops duplicate reads within [debounceWindowMs] so holding a card steady doesn't re-trigger
-     * playback, and ignores frames while a lookup is active or the history sheet is open.
+     * playback, and ignores frames while a lookup is active or an overlay dialog/sheet is open.
      */
     fun onQrDetected(rawValue: String) {
         val candidate = rawValue.trim()
@@ -87,7 +101,7 @@ class ScannerViewModel(
         }
 
         val state = _uiState.value
-        if (state.isResolving || state.isHistorySheetOpen) {
+        if (state.isResolving || state.isHistorySheetOpen || state.isManualEntryOpen) {
             return
         }
 
@@ -120,6 +134,34 @@ class ScannerViewModel(
         resolveCandidate(candidate = payload, now = now, emitQrCaptured = false)
     }
 
+    /** Opens the manual link / Hitster card-number dialog and pauses camera scans. */
+    fun onOpenManualEntry() {
+        _uiState.update { it.copy(isManualEntryOpen = true) }
+    }
+
+    /** Closes the manual entry dialog and resumes camera scanning. */
+    fun onCloseManualEntry() {
+        _uiState.update { it.copy(isManualEntryOpen = false) }
+    }
+
+    /** Normalizes shorthand Hitster card entries (e.g. `de 268`) or full URLs and resolves them. */
+    fun onManualInputSubmitted(rawInput: String) {
+        val normalized = HitsterUrlParser.normalizeManualInput(rawInput)
+        _uiState.update { it.copy(isManualEntryOpen = false) }
+        if (normalized.isEmpty()) {
+            _events.tryEmit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink()))
+            return
+        }
+        if (_uiState.value.isResolving) {
+            return
+        }
+
+        val now = clock()
+        lastScannedRawValue = normalized
+        lastScannedTimestampMs = now
+        resolveCandidate(candidate = normalized, now = now, emitQrCaptured = false)
+    }
+
     private fun resolveCandidate(candidate: String, now: Long, emitQrCaptured: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(isResolving = true) }
@@ -139,16 +181,19 @@ class ScannerViewModel(
                             isRevealed = false,
                         )
 
+                    var updatedHistory: List<ScanHistoryEntry> = emptyList()
                     _uiState.update { current ->
+                        updatedHistory = listOf(entry) + current.history
                         current.copy(
                             isResolving = false,
                             lastScanPulseId = current.lastScanPulseId + 1,
                             lastResolvedTrack = result.track,
                             // Always hide spoilers again whenever a new card is scanned.
                             isLastScanRevealed = false,
-                            history = listOf(entry) + current.history,
+                            history = updatedHistory,
                         )
                     }
+                    historyStore.save(updatedHistory)
                     _events.emit(ScannerEvent.LaunchPlayback(result.track.playbackUrl))
                 }
 
@@ -209,6 +254,7 @@ class ScannerViewModel(
         lastScannedRawValue = null
         lastScannedTimestampMs = Long.MIN_VALUE
         nextScanNumber = 1
+        historyStore.clear()
         _uiState.update { current ->
             current.copy(
                 lastResolvedTrack = null,
@@ -219,18 +265,19 @@ class ScannerViewModel(
     }
 
     fun onToggleHistoryReveal(entryId: Long) {
+        var updatedHistory: List<ScanHistoryEntry> = emptyList()
         _uiState.update { current ->
-            current.copy(
-                history =
-                    current.history.map { entry ->
-                        if (entry.id == entryId) {
-                            entry.copy(isRevealed = !entry.isRevealed)
-                        } else {
-                            entry
-                        }
+            updatedHistory =
+                current.history.map { entry ->
+                    if (entry.id == entryId) {
+                        entry.copy(isRevealed = !entry.isRevealed)
+                    } else {
+                        entry
                     }
-            )
+                }
+            current.copy(history = updatedHistory)
         }
+        historyStore.save(updatedHistory)
     }
 
     fun onReplayHistoryEntry(entryId: Long) {
@@ -257,13 +304,16 @@ class ScannerViewModel(
         }
     }
 
-    class Factory(private val trackResolver: TrackResolver) : ViewModelProvider.Factory {
+    class Factory(
+        private val trackResolver: TrackResolver,
+        private val historyStore: ScanHistoryStore = InMemoryScanHistoryStore,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(ScannerViewModel::class.java)) {
                 "Unknown ViewModel class: ${modelClass.name}"
             }
-            return ScannerViewModel(trackResolver = trackResolver) as T
+            return ScannerViewModel(trackResolver = trackResolver, historyStore = historyStore) as T
         }
     }
 

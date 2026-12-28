@@ -10,10 +10,12 @@
  */
 package com.qrmusicbridge.ui.scanner
 
+import com.qrmusicbridge.data.ScanHistoryStore
 import com.qrmusicbridge.data.TrackResolver
 import com.qrmusicbridge.domain.model.MatchSource
 import com.qrmusicbridge.domain.model.ResolutionResult
 import com.qrmusicbridge.domain.model.ResolvedTrack
+import com.qrmusicbridge.domain.model.ScanHistoryEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -324,6 +326,84 @@ class ScannerViewModelTest {
         assertEquals(0, resolver.callCount)
         assertEquals(listOf(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink(null))), events)
         collectJob.cancel()
+    }
+
+    @Test
+    fun init_restoresPersistedHistory_andClearHistoryClearsStore() = runTest {
+        val persistedEntry =
+            ScanHistoryEntry(
+                id = 500L,
+                scanNumber = 4,
+                scannedAtMillis = 5_000L,
+                track =
+                    ResolvedTrack(
+                        playbackUrl = "https://music.youtube.com/watch?v=saved",
+                        matchSource = MatchSource.YOUTUBE_MUSIC_DIRECT,
+                        title = "Saved Song",
+                        artist = "Saved Artist",
+                        spotifyTrackId = "saved-id",
+                        releaseYear = 1999,
+                    ),
+                isRevealed = true,
+            )
+        val store = FakeHistoryStore(initial = listOf(persistedEntry))
+        val resolver = CountingFakeResolver()
+        val viewModel =
+            ScannerViewModel(
+                trackResolver = resolver,
+                historyStore = store,
+                clock = { fakeClockMs },
+            )
+
+        assertEquals(listOf(persistedEntry), viewModel.uiState.value.history)
+        assertEquals(persistedEntry.track, viewModel.uiState.value.lastResolvedTrack)
+        assertFalse(viewModel.uiState.value.isLastScanRevealed)
+
+        viewModel.onQrDetected("https://open.spotify.com/track/next")
+        advanceUntilIdle()
+        assertEquals(5, viewModel.uiState.value.history.first().scanNumber)
+        assertEquals(2, store.savedEntries.size)
+
+        viewModel.onClearHistory()
+        assertTrue(store.cleared)
+        assertTrue(viewModel.uiState.value.history.isEmpty())
+    }
+
+    @Test
+    fun manualEntry_pausesCameraFramesAndNormalizesHitsterShorthand() = runTest {
+        val resolver = CountingFakeResolver()
+        val viewModel = ScannerViewModel(trackResolver = resolver, clock = { fakeClockMs })
+
+        viewModel.onOpenManualEntry()
+        assertTrue(viewModel.uiState.value.isManualEntryOpen)
+
+        viewModel.onQrDetected("https://open.spotify.com/track/ignored-while-open")
+        advanceUntilIdle()
+        assertEquals(0, resolver.callCount)
+
+        viewModel.onManualInputSubmitted("de 268")
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isManualEntryOpen)
+        assertEquals(1, resolver.callCount)
+        assertEquals("https://www.hitstergame.com/de/268", resolver.lastInput)
+    }
+
+    private class FakeHistoryStore(initial: List<ScanHistoryEntry> = emptyList()) :
+        ScanHistoryStore {
+        var savedEntries: List<ScanHistoryEntry> = initial
+        var cleared: Boolean = false
+
+        override fun load(): List<ScanHistoryEntry> = savedEntries
+
+        override fun save(entries: List<ScanHistoryEntry>) {
+            savedEntries = entries
+            cleared = false
+        }
+
+        override fun clear() {
+            savedEntries = emptyList()
+            cleared = true
+        }
     }
 
     private class CountingFakeResolver : TrackResolver {

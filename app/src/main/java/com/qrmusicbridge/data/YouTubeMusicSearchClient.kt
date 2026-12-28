@@ -10,11 +10,14 @@
  */
 package com.qrmusicbridge.data
 
+import com.qrmusicbridge.domain.model.SpotifyTrackMetadata
 import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -32,6 +35,68 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /** Finds the best playable YouTube Music `videoId` for a `"title artist"` search query. */
 interface YouTubeMusicSearchClient {
     suspend fun findTopSongVideoId(query: String): String?
+}
+
+/** Fetches optional title and channel metadata for direct YouTube/Rockster QR links. */
+interface YouTubeMetadataClient {
+    suspend fun fetchMetadata(videoId: String): SpotifyTrackMetadata?
+}
+
+/** No-op default metadata client for unit tests that do not need oEmbed lookups. */
+object EmptyYouTubeMetadataClient : YouTubeMetadataClient {
+    override suspend fun fetchMetadata(videoId: String): SpotifyTrackMetadata? = null
+}
+
+@Serializable
+private data class YouTubeOEmbedResponse(
+    val title: String? = null,
+    @SerialName("author_name") val authorName: String? = null,
+)
+
+/**
+ * Queries YouTube's public oEmbed endpoint for optional reveal metadata on direct video QR links.
+ */
+class OkHttpYouTubeMetadataClient(
+    private val client: OkHttpClient,
+    private val oEmbedBaseUrl: String = DEFAULT_OEMBED_BASE_URL,
+    private val json: Json = HttpConfig.json,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : YouTubeMetadataClient {
+
+    override suspend fun fetchMetadata(videoId: String): SpotifyTrackMetadata? =
+        withContext(ioDispatcher) {
+            val encodedWatch =
+                URLEncoder.encode("https://www.youtube.com/watch?v=$videoId", Charsets.UTF_8.name())
+            val request =
+                Request.Builder()
+                    .url("${oEmbedBaseUrl.trimEnd('/')}/oembed?url=$encodedWatch&format=json")
+                    .get()
+                    .header("User-Agent", HttpConfig.USER_AGENT)
+                    .build()
+
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext null
+                    }
+                    val body = response.body?.string().orEmpty()
+                    if (body.isBlank()) {
+                        return@withContext null
+                    }
+                    val parsed = json.decodeFromString<YouTubeOEmbedResponse>(body)
+                    val title =
+                        parsed.title?.trim()?.takeIf { it.isNotEmpty() } ?: return@withContext null
+                    val artist = parsed.authorName?.trim()?.takeIf { it.isNotEmpty() }
+                    SpotifyTrackMetadata(title = title, artist = artist)
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+    companion object {
+        const val DEFAULT_OEMBED_BASE_URL = "https://www.youtube.com"
+    }
 }
 
 /**

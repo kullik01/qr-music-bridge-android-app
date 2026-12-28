@@ -132,4 +132,46 @@ class HitsterUrlParserTest {
             assertNull("Expected null for: $input", HitsterUrlParser.parseCard(input))
         }
     }
+
+    @Test
+    fun normalizeManualInput_shorthandHitsterCodes_expandsToCanonicalUrls() {
+        assertEquals(
+            "https://www.hitstergame.com/de/268",
+            HitsterUrlParser.normalizeManualInput("de 268"),
+        )
+        assertEquals(
+            "https://www.hitstergame.com/de/268",
+            HitsterUrlParser.normalizeManualInput("de #268"),
+        )
+        assertEquals(
+            "https://www.hitstergame.com/de/268",
+            HitsterUrlParser.normalizeManualInput("de/268"),
+        )
+        assertEquals(
+            "https://www.hitstergame.com/de/aaaa0015/3",
+            HitsterUrlParser.normalizeManualInput("de/aaaa0015 3"),
+        )
+        assertEquals(
+            "https://www.hitstergame.com/de/aaaa0015/3",
+            HitsterUrlParser.normalizeManualInput("de aaaa0015 3"),
+        )
+        assertEquals(
+            "https://www.hitstergame.com/aaaa0015/3",
+            HitsterUrlParser.normalizeManualInput("aaaa0015 #3"),
+        )
+    }
+
+    @Test
+    fun normalizeManualInput_fullLinks_returnsTrimmedLinkUnchanged() {
+        assertEquals(
+            "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            HitsterUrlParser.normalizeManualInput(
+                "  https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC  "
+            ),
+        )
+        assertEquals(
+            "youtu.be/dQw4w9WgXcQ",
+            HitsterUrlParser.normalizeManualInput("  youtu.be/dQw4w9WgXcQ "),
+        )
+    }
 }

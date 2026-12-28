@@ -16,6 +16,7 @@ import com.qrmusicbridge.domain.model.ResolutionResult
 import com.qrmusicbridge.domain.model.ResolvedTrack
 import com.qrmusicbridge.domain.model.SpotifyTrack
 import com.qrmusicbridge.domain.model.SpotifyTrackMetadata
+import com.qrmusicbridge.domain.parser.DirectYouTubeUrlParser
 import com.qrmusicbridge.domain.parser.HitsterUrlParser
 import com.qrmusicbridge.domain.parser.SpotifyUrlParser
 import java.io.IOException
@@ -38,6 +39,7 @@ class TrackResolverRepository(
     private val spotifyMetadataClient: SpotifyMetadataClient,
     private val youTubeMusicSearchClient: YouTubeMusicSearchClient,
     private val hitsterCatalog: HitsterCatalog = EmptyHitsterCatalog,
+    private val youTubeMetadataClient: YouTubeMetadataClient = EmptyYouTubeMetadataClient,
 ) : TrackResolver {
 
     override suspend fun resolve(rawQrValue: String): ResolutionResult {
@@ -50,6 +52,20 @@ class TrackResolverRepository(
         // domains sit behind a Cloudflare challenge that blocks non-browser clients.
         HitsterUrlParser.parseCard(cleaned)?.let { card ->
             return resolveHitsterCard(card)
+        }
+
+        // Direct YouTube, YouTube Music, and Rockster links already carry the playable video ID.
+        DirectYouTubeUrlParser.parseVideoId(cleaned)?.let { videoId ->
+            val metadata = youTubeMetadataClient.fetchMetadata(videoId)
+            return ResolutionResult.Success(
+                ResolvedTrack(
+                    playbackUrl = OkHttpYouTubeMusicSearchClient.buildWatchUrl(videoId),
+                    matchSource = MatchSource.YOUTUBE_MUSIC_DIRECT,
+                    title = metadata?.title ?: "YouTube Track",
+                    artist = metadata?.artist,
+                    spotifyTrackId = videoId,
+                )
+            )
         }
 
         val track =

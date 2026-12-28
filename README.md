@@ -31,7 +31,9 @@
 - **Direct YouTube Music Playback (No API Keys)** — Matches tracks directly to playable `music.youtube.com/watch?v=` links on-device, prioritizing official studio Art Tracks (`MUSIC_VIDEO_TYPE_ATV`) so guessing rounds start immediately without long music-video intros.
 - **Spoiler-Free by Default** — Song title, artist, and cover art are never displayed on the scanner or post-scan screen unless explicitly revealed.
 - **Hold-to-Reveal Protection (With Release Year)** — Requires holding the reveal button (~1.2 s animated progress ring, with an accessible confirmation dialog fallback) so passing the phone around never spoils the round, reveals the release year alongside title & artist for timeline checks, and automatically re-hides on the next scan.
-- **Blurred Scan History & New Game Reset** — Compact bottom sheet keeps past rounds blurred/masked until individually tapped, supports one-tap replay without spoilers, and includes a **New game** button to clear history and reset scan numbering between rounds.
+- **Blurred Scan History & New Game Reset** — Compact bottom sheet keeps past rounds blurred/masked until individually tapped, persists across background kills during long game nights, supports one-tap replay without spoilers, and includes a **New game** button to clear history and reset scan numbering between rounds.
+- **Direct YouTube, YouTube Music & Rockster Links** — Accepts custom QR cards pointing to `music.youtube.com/watch?v=...`, `youtube.com/watch?v=...`, `youtu.be/...`, or `rockster.brettspiel.digital/?yt=...` alongside Hitster and Spotify cards.
+- **Manual Card & Link Fallback** — Built-in keyboard button for scratched or glossy cards: enter Hitster shorthand (like `de 268` or `de/aaaa0015 3`) or paste any Hitster, Spotify, YouTube, or Rockster URL.
 - **Tabletop-Ready Camera Scanner** — CameraX + ML Kit `FORMAT_QR_CODE`-only analyzer filters detections to the center reticle (ignoring neighboring cards on the table), adds tap-to-focus and pinch-to-zoom, a quick flashlight toggle, and a 5-second duplicate-scan cooldown.
 - **English & German Localization** — Automatically switches between English and German (`values-de`) based on the phone language.
 - **Spotify Share Sheet & Browser Fallback** — Accepts shared `text/plain` links directly from Spotify (`ACTION_SEND`) and falls back cleanly to the default browser if YouTube Music is not installed.
@@ -55,6 +57,7 @@
 
 - **`HitsterUrlParser`** — Recognizes official `hitstergame.com` and `hitsternordics.com` card URLs (base country decks, locale aliases like `de-de`/`en-gb`, and expansion SKUs like `aaaa0015`) without hitting Cloudflare-protected web pages.
 - **`GzipTsvHitsterCatalog`** — Lazily streams and caches the bundled compressed card catalog ([`app/src/main/assets/hitster_catalog.dat`](app/src/main/assets/hitster_catalog.dat)), providing exact song title/artist metadata plus a verified backup YouTube `videoId` (and Spotify ID fallback for newer JSON-only gamesets).
+- **`DirectYouTubeUrlParser`** — Extracts 11-character video IDs from direct YouTube, YouTube Music, `youtu.be`, Shorts, and Rockster (`?yt=`) links (with or without `https://`) so custom QR cards open straight in YouTube Music.
 - **`SpotifyUrlParser`** — Normalizes direct, localized (`/intl-xx/track/`), `play.spotify.com/track/`, `spotify:track:` URIs, and plain-text Share Sheet payloads while rejecting non-track links.
 - **`OkHttpRedirectResolver`** — Walks HTTP redirect chains manually (up to 10 hops) and intercepts custom `spotify:track:` redirect headers before URL resolution.
 - **`OkHttpSpotifyMetadataClient`** — Extracts track title and artist from Spotify OpenGraph meta tags (`og:title`, `music:musician_description`, `og:description`), enriching or falling back via Spotify's public `oEmbed` endpoint.
@@ -71,7 +74,7 @@
 | **Camera & QR** | CameraX `1.4.2`, Google ML Kit Barcode Scanning `17.3.0` (`FORMAT_QR_CODE`) |
 | **Networking & Data** | OkHttp `4.12.0`, Kotlinx Serialization `1.8.1`, Kotlin Coroutines `1.10.2` |
 | **Architecture** | Flat MVVM (`ScannerViewModel` + `StateFlow`), manual DI (`QrMusicBridgeApp`), pure-Kotlin JVM-testable pipeline |
-| **Quality Gates** | 72 JVM unit tests (`JUnit 4`, `MockWebServer`, `coroutines-test`), Spotless (`ktfmt`), Android Lint (`warningsAsErrors`) |
+| **Quality Gates** | 84 JVM unit tests (`JUnit 4`, `MockWebServer`, `coroutines-test`), Spotless (`ktfmt`), Android Lint (`warningsAsErrors`) |
 
 ```text
 app/src/main/java/com/qrmusicbridge/
@@ -88,13 +91,13 @@ app/src/main/java/com/qrmusicbridge/
 
 ### Install on Android
 
-- Download `qr-music-bridge-debug-apk` from the latest green [**Android CI**](https://github.com/kullik01/qr-music-bridge-android-app/actions/workflows/android-ci.yml) run (or build `app-debug.apk` locally), transfer it to your Android 8.0+ phone, and tap to install.
-- To publish signed minified release APKs later, push a `v*` tag (for example `v1.0.0`) after setting repository secrets `ANDROID_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` for [`.github/workflows/release.yml`](.github/workflows/release.yml).
+- Download the signed release APK from [**GitHub Releases**](https://github.com/kullik01/qr-music-bridge-android-app/releases) (or the debug artifact from the latest green [**Android CI**](https://github.com/kullik01/qr-music-bridge-android-app/actions/workflows/android-ci.yml) run), transfer it to your Android 8.0+ phone, and tap to install.
+- To publish signed minified release APKs, push a `v*` tag (for example `v1.0.0`) so [`.github/workflows/release.yml`](.github/workflows/release.yml) builds, signs using the configured repository secrets, and publishes the release.
 - To refresh the bundled Hitster card database when new editions launch, trigger [**Refresh Hitster Catalog**](.github/workflows/refresh-hitster-catalog.yml) manually from the GitHub Actions tab.
 
 ### Build & Test Locally
 
-- Prerequisite: **JDK 17–21** (for Gradle `8.13`) and **Android SDK Platform 35**.
+- Prerequisite: **JDK 17–21** (for Gradle `8.14.2`) and **Android SDK Platform 35**.
 
 ```bash
 # Offline Kotlin style & BSD 3-Clause license header verification

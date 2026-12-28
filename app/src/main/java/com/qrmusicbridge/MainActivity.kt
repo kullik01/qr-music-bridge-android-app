@@ -55,7 +55,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             QrMusicBridgeTheme {
                 val viewModel: ScannerViewModel =
-                    viewModel(factory = ScannerViewModel.Factory(trackResolver = app.trackResolver))
+                    viewModel(
+                        factory =
+                            ScannerViewModel.Factory(
+                                trackResolver = app.trackResolver,
+                                historyStore = app.scanHistoryStore,
+                            )
+                    )
 
                 LaunchedEffect(viewModel) {
                     sharedTextChannel.receiveAsFlow().collect { text ->

@@ -9,6 +9,11 @@
     <string name="torch_on">Turn flashlight on</string>
     <string name="torch_off">Turn flashlight off</string>
     <string name="open_history">Scan history</string>
+    <string name="open_manual_entry">Enter card or link</string>
+    <string name="manual_entry_title">Enter card or link</string>
+    <string name="manual_entry_hint">For scratched or glossy cards, enter a Hitster card code (like de 268 or de/aaaa0015 3) or paste a Hitster, Spotify, YouTube, or Rockster URL.</string>
+    <string name="manual_entry_placeholder">de 268 or https://…</string>
+    <string name="manual_entry_play">Play</string>
     <string name="scanner_hint">Point at a music card QR code</string>
     <string name="scanner_resolving">Finding track…</string>
     <string name="status_launched_direct">Track sent to YouTube Music</string>

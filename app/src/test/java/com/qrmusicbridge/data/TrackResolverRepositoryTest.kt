@@ -201,6 +201,46 @@ class TrackResolverRepositoryTest {
         }
 
     @Test
+    fun resolve_directYouTubeAndRocksterUrls_resolveDirectlyWithoutRedirect() = runTest {
+        val redirect = FakeRedirectResolver(null)
+        val ytmMetadata =
+            object : YouTubeMetadataClient {
+                override suspend fun fetchMetadata(videoId: String): SpotifyTrackMetadata? =
+                    if (videoId == "dQw4w9WgXcQ") {
+                        SpotifyTrackMetadata(
+                            title = "Never Gonna Give You Up",
+                            artist = "Rick Astley",
+                        )
+                    } else {
+                        null
+                    }
+            }
+        val repo =
+            TrackResolverRepository(
+                redirectResolver = redirect,
+                spotifyMetadataClient = FakeMetadataClient(null),
+                youTubeMusicSearchClient = FakeYtmSearchClient(null),
+                youTubeMetadataClient = ytmMetadata,
+            )
+
+        val ytResult = repo.resolve("https://youtu.be/dQw4w9WgXcQ")
+        assertTrue(ytResult is ResolutionResult.Success)
+        val ytTrack = (ytResult as ResolutionResult.Success).track
+        assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, ytTrack.matchSource)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", ytTrack.playbackUrl)
+        assertEquals("Never Gonna Give You Up", ytTrack.title)
+        assertEquals("Rick Astley", ytTrack.artist)
+
+        val rocksterResult = repo.resolve("https://rockster.brettspiel.digital/?yt=1bP-fFxAMOI")
+        assertTrue(rocksterResult is ResolutionResult.Success)
+        val rocksterTrack = (rocksterResult as ResolutionResult.Success).track
+        assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, rocksterTrack.matchSource)
+        assertEquals("https://music.youtube.com/watch?v=1bP-fFxAMOI", rocksterTrack.playbackUrl)
+        assertEquals("YouTube Track", rocksterTrack.title)
+        assertFalse(redirect.called)
+    }
+
+    @Test
     fun resolve_unknownHitsterCard_returnsUnknownHitsterCardWithoutRedirect() = runTest {
         val redirect = FakeRedirectResolver(null)
         val repo =
