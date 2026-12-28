@@ -71,7 +71,7 @@
 | **Camera & QR** | CameraX `1.4.2`, Google ML Kit Barcode Scanning `17.3.0` (`FORMAT_QR_CODE`) |
 | **Networking & Data** | OkHttp `4.12.0`, Kotlinx Serialization `1.8.1`, Kotlin Coroutines `1.10.2` |
 | **Architecture** | Flat MVVM (`ScannerViewModel` + `StateFlow`), manual DI (`QrMusicBridgeApp`), pure-Kotlin JVM-testable pipeline |
-| **Quality Gates** | 68 JVM unit tests (`JUnit 4`, `MockWebServer`, `coroutines-test`), Spotless (`ktfmt`), Android Lint (`warningsAsErrors`) |
+| **Quality Gates** | 72 JVM unit tests (`JUnit 4`, `MockWebServer`, `coroutines-test`), Spotless (`ktfmt`), Android Lint (`warningsAsErrors`) |
 
 ```text
 app/src/main/java/com/qrmusicbridge/

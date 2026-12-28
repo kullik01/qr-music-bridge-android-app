@@ -64,6 +64,38 @@ class HitsterUrlParserTest {
     }
 
     @Test
+    fun parseCard_schemeLessPhysicalCardUrls_extractsCardDetails() {
+        assertEquals(
+            HitsterCard(country = "de", sku = null, cardNumber = 268),
+            HitsterUrlParser.parseCard("www.hitstergame.com/de/00268"),
+        )
+        assertEquals(
+            HitsterCard(country = "de", sku = "aaaa0015", cardNumber = 3),
+            HitsterUrlParser.parseCard("www.hitstergame.com/de/aaaa0015/00003"),
+        )
+        assertEquals(
+            HitsterCard(country = "de", sku = null, cardNumber = 1),
+            HitsterUrlParser.parseCard("hitstergame.com/de/00001"),
+        )
+        assertEquals(
+            HitsterCard(country = "de", sku = null, cardNumber = 268),
+            HitsterUrlParser.parseCard("WWW.HITSTERGAME.COM/DE/00268"),
+        )
+    }
+
+    @Test
+    fun parseCard_hyphenatedCountryAndSkuSegments_extractsBoth() {
+        assertEquals(
+            HitsterCard(country = "de", sku = "aaaa0012", cardNumber = 237),
+            HitsterUrlParser.parseCard("www.hitstergame.com/de-aaaa0012/00237"),
+        )
+        assertEquals(
+            HitsterCard(country = "de", sku = "aaaa0012", cardNumber = 237),
+            HitsterUrlParser.parseCard("https://www.hitstergame.com/de-aaaa0012/237"),
+        )
+    }
+
+    @Test
     fun parseCard_hitsterNordicsDomain_defaultsMissingCountryToNordics() {
         assertEquals(
             HitsterCard(country = "nordics", sku = null, cardNumber = 55),
@@ -72,6 +104,14 @@ class HitsterUrlParserTest {
         assertEquals(
             HitsterCard(country = "se", sku = "aaaa0043", cardNumber = 12),
             HitsterUrlParser.parseCard("https://hitsternordics.com/se/aaaa0043/00012"),
+        )
+        assertEquals(
+            HitsterCard(country = "nordics", sku = null, cardNumber = 42),
+            HitsterUrlParser.parseCard("app.hitsternordics.com/resources/songs/00042"),
+        )
+        assertEquals(
+            HitsterCard(country = "nordics", sku = null, cardNumber = 42),
+            HitsterUrlParser.parseCard("https://app.hitsternordics.com/resources/songs/42"),
         )
     }
 

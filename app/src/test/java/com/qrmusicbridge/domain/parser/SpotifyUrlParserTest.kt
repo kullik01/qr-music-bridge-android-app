@@ -64,6 +64,13 @@ class SpotifyUrlParserTest {
     }
 
     @Test
+    fun parseTrack_schemeLessSpotifyTrackUrl_extractsTrackId() {
+        val track = SpotifyUrlParser.parseTrack("open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        assertEquals("4uLU6hMCjMI75M1A2tKUQC", track?.id)
+        assertEquals("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", track?.canonicalUrl)
+    }
+
+    @Test
     fun parseTrack_spotifyTrackUri_extractsTrackId() {
         val track = SpotifyUrlParser.parseTrack("spotify:track:6habFhsOp2NvshLv26DqMb")
         assertEquals("6habFhsOp2NvshLv26DqMb", track?.id)

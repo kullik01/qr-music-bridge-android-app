@@ -48,7 +48,18 @@ object SpotifyUrlParser {
             return SpotifyTrack(id = match.groupValues[1])
         }
 
-        val url = trimmed.toHttpUrlOrNull() ?: return null
+        val normalized =
+            if (
+                !trimmed.contains("://") &&
+                    (trimmed.startsWith("open.spotify.com/", ignoreCase = true) ||
+                        trimmed.startsWith("play.spotify.com/", ignoreCase = true))
+            ) {
+                "https://$trimmed"
+            } else {
+                trimmed
+            }
+
+        val url = normalized.toHttpUrlOrNull() ?: return null
         if (url.host.lowercase() !in SPOTIFY_HOSTS) {
             return null
         }

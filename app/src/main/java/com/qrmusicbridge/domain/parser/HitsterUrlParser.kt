@@ -16,19 +16,24 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /**
  * Parses QR URLs printed on physical Hitster game cards without touching `hitstergame.com`.
  *
- * Official Hitster domains sit behind a Cloudflare challenge that blocks non-browser clients, so
- * recognizing these URLs locally lets the app look cards up directly in the bundled offline catalog
- * instead of attempting an HTTP redirect walk.
+ * Official Hitster domains sit behind a Cloudflare challenge that blocks non-browser clients, and
+ * physical cards commonly omit the URL scheme (`www.hitstergame.com/de/00268`) to keep QR codes
+ * compact. Newer editions also use hyphenated `<country>-<sku>` segments (e.g. `de-aaaa0012`) or
+ * Nordics `/resources/songs/<id>` paths. Recognizing all of these locally lets the app look cards
+ * up directly in the bundled offline catalog instead of failing validation.
  */
 object HitsterUrlParser {
 
-    private val CARD_NUMBER_REGEX = Regex("""^\d{1,5}$""")
+    private val CARD_NUMBER_REGEX = Regex("""^\d{1,6}$""")
     private val SKU_REGEX = Regex("""^[a-z]{4}\d{4}$""", RegexOption.IGNORE_CASE)
+    private val COUNTRY_SKU_REGEX =
+        Regex("""^([a-z]{2,8})-([a-z]{4}\d{4})$""", RegexOption.IGNORE_CASE)
     private val COUNTRY_OR_LOCALE_REGEX =
         Regex("""^[a-z]{2,8}(?:-[a-z]{2})?$""", RegexOption.IGNORE_CASE)
 
-    // Optional path prefixes that sometimes appear between the domain and edition/card segments.
-    private val FILLER_SEGMENTS = setOf("gameset", "card", "qr")
+    // Optional path prefixes that appear on Hitster card decks (e.g. Nordics `/resources/songs/`).
+    private val FILLER_SEGMENTS =
+        setOf("gameset", "card", "qr", "resources", "songs", "song", "tracks", "track")
 
     // Maps regional locale tags and legacy aliases to the canonical edition codes used in the
     // bundled catalog asset.
@@ -61,15 +66,21 @@ object HitsterUrlParser {
         )
 
     /**
-     * Extracts a [HitsterCard] from an `http`/`https` Hitster QR link, or returns `null` if the
-     * input is not a recognized card URL (for example, marketing homepages or Spotify links).
+     * Extracts a [HitsterCard] from a Hitster QR link (with or without `http://` / `https://`), or
+     * returns `null` if the input is not a recognized card URL.
      */
     fun parseCard(rawInput: String): HitsterCard? {
-        val url = rawInput.trim().toHttpUrlOrNull() ?: return null
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty()) {
+            return null
+        }
+
+        val url = normalizeCandidateUrl(trimmed).toHttpUrlOrNull() ?: return null
         if (url.scheme != "http" && url.scheme != "https") {
             return null
         }
 
+        // Strict domain suffix check ensures arbitrary scheme-less text never matches.
         val host = url.host.lowercase()
         val isHitsterGame = host == "hitstergame.com" || host.endsWith(".hitstergame.com")
         val isHitsterNordics = host == "hitsternordics.com" || host.endsWith(".hitsternordics.com")
@@ -94,8 +105,16 @@ object HitsterUrlParser {
 
         for (rawSegment in segments.dropLast(1)) {
             val segment = rawSegment.lowercase()
+            val countrySkuMatch = COUNTRY_SKU_REGEX.matchEntire(segment)
             when {
                 segment in FILLER_SEGMENTS -> Unit
+                countrySkuMatch != null -> {
+                    if (country != null || sku != null) {
+                        return null
+                    }
+                    country = normalizeCountry(countrySkuMatch.groupValues[1])
+                    sku = countrySkuMatch.groupValues[2]
+                }
                 SKU_REGEX.matches(segment) -> {
                     if (sku != null) {
                         return null
@@ -112,7 +131,7 @@ object HitsterUrlParser {
             }
         }
 
-        // hitsternordics.com cards may omit the country prefix for the shared Nordics base deck.
+        // hitsternordics.com cards omit the country prefix for the shared Nordics base deck.
         if (isHitsterNordics && country == null && sku == null) {
             country = "nordics"
         }
@@ -122,6 +141,13 @@ object HitsterUrlParser {
         }
 
         return HitsterCard(country = country, sku = sku, cardNumber = cardNumber)
+    }
+
+    /** Prepends `https://` to scheme-less single-token strings like `www.hitstergame.com/...`. */
+    private fun normalizeCandidateUrl(trimmed: String): String {
+        val hasScheme = trimmed.contains("://")
+        val hasWhitespace = trimmed.any { it.isWhitespace() }
+        return if (!hasScheme && !hasWhitespace) "https://$trimmed" else trimmed
     }
 
     private fun normalizeCountry(rawToken: String): String {

@@ -41,7 +41,7 @@ data class ScannerUiState(
 
 /** Typed snackbar payloads mapped to localized strings in [ScannerScreen]. */
 sealed interface ScannerMessage {
-    data object InvalidLink : ScannerMessage
+    data class InvalidLink(val preview: String? = null) : ScannerMessage
 
     data class UnknownHitsterCard(val editionLabel: String, val cardNumber: Int) : ScannerMessage
 
@@ -106,7 +106,7 @@ class ScannerViewModel(
     fun onSharedTextReceived(sharedText: String) {
         val payload = SpotifyUrlParser.extractSharedPayload(sharedText)
         if (payload == null) {
-            _events.tryEmit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink))
+            _events.tryEmit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink()))
             return
         }
         if (_uiState.value.isResolving) {
@@ -153,8 +153,9 @@ class ScannerViewModel(
                 }
 
                 is ResolutionResult.InvalidMusicLink -> {
+                    val preview = result.rawValue.trim().take(48).takeIf { it.isNotEmpty() }
                     _uiState.update { it.copy(isResolving = false) }
-                    _events.emit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink))
+                    _events.emit(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink(preview)))
                 }
 
                 is ResolutionResult.UnknownHitsterCard -> {

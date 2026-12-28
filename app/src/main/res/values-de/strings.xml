@@ -29,6 +29,7 @@
     <string name="history_match_direct">Direkttreffer</string>
     <string name="history_match_search">Such-Fallback</string>
     <string name="error_invalid_link">Kein unterstützter Hitster- oder Spotify-Link.</string>
+    <string name="error_invalid_link_detail">Kein unterstützter Hitster- oder Spotify-Link: %1$s</string>
     <string name="error_unknown_hitster_card">Hitster-Karte %1$s #%2$d ist noch nicht im Offline-Katalog.</string>
     <string name="error_network">Musikdienst nicht erreichbar. Bitte erneut scannen.</string>
     <string name="error_open_playback">Keine App zum Öffnen von YouTube-Music-Links gefunden.</string>

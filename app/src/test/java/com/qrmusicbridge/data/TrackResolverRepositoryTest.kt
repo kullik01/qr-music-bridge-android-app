@@ -16,6 +16,7 @@ import com.qrmusicbridge.domain.model.MatchSource
 import com.qrmusicbridge.domain.model.ResolutionResult
 import com.qrmusicbridge.domain.model.SpotifyTrack
 import com.qrmusicbridge.domain.model.SpotifyTrackMetadata
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -163,6 +164,41 @@ class TrackResolverRepositoryTest {
         assertFalse(redirect.called)
         assertTrue(metadata.called)
     }
+
+    @Test
+    fun resolve_schemeLessHitsterCardsAgainstBundledCatalog_returnsDirectYouTubeMusicUrl() =
+        runTest {
+            val assetFile =
+                listOf(
+                        File("src/main/assets/hitster_catalog.dat"),
+                        File("app/src/main/assets/hitster_catalog.dat"),
+                    )
+                    .first { it.isFile }
+            val catalog = GzipTsvHitsterCatalog(openStream = { assetFile.inputStream() })
+            val repo =
+                TrackResolverRepository(
+                    redirectResolver = FakeRedirectResolver(null),
+                    spotifyMetadataClient = FakeMetadataClient(null),
+                    youTubeMusicSearchClient = FakeYtmSearchClient(null),
+                    hitsterCatalog = catalog,
+                )
+
+            val original = repo.resolve("www.hitstergame.com/de/00268")
+            assertTrue(original is ResolutionResult.Success)
+            val originalTrack = (original as ResolutionResult.Success).track
+            assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, originalTrack.matchSource)
+            assertTrue(originalTrack.playbackUrl.startsWith("https://music.youtube.com/watch?v="))
+            assertEquals("Dance Monkey", originalTrack.title)
+            assertEquals(2019, originalTrack.releaseYear)
+
+            val expansion = repo.resolve("www.hitstergame.com/de/aaaa0015/00003")
+            assertTrue(expansion is ResolutionResult.Success)
+            val expansionTrack = (expansion as ResolutionResult.Success).track
+            assertEquals(MatchSource.YOUTUBE_MUSIC_DIRECT, expansionTrack.matchSource)
+            assertTrue(expansionTrack.playbackUrl.startsWith("https://music.youtube.com/watch?v="))
+            assertEquals("Wake Me Up Before You Go-Go", expansionTrack.title)
+            assertEquals(1984, expansionTrack.releaseYear)
+        }
 
     @Test
     fun resolve_unknownHitsterCard_returnsUnknownHitsterCardWithoutRedirect() = runTest {

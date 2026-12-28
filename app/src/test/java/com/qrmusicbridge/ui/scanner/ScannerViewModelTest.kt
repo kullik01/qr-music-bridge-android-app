@@ -202,7 +202,10 @@ class ScannerViewModelTest {
         advanceUntilIdle()
         assertFalse(invalidVm.uiState.value.isResolving)
         assertEquals(
-            listOf(ScannerEvent.QrCaptured, ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink)),
+            listOf(
+                ScannerEvent.QrCaptured,
+                ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink("not-a-music-link")),
+            ),
             invalidEvents,
         )
         invalidJob.cancel()
@@ -319,7 +322,7 @@ class ScannerViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, resolver.callCount)
-        assertEquals(listOf(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink)), events)
+        assertEquals(listOf(ScannerEvent.ShowSnackbar(ScannerMessage.InvalidLink(null))), events)
         collectJob.cancel()
     }
 

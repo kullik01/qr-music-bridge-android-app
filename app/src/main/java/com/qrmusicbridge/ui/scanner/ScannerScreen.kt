@@ -116,8 +116,15 @@ fun ScannerScreen(viewModel: ScannerViewModel, playbackLauncher: PlaybackLaunche
                 is ScannerEvent.ShowSnackbar -> {
                     val text =
                         when (val message = event.message) {
-                            ScannerMessage.InvalidLink ->
-                                context.getString(R.string.error_invalid_link)
+                            is ScannerMessage.InvalidLink ->
+                                if (message.preview != null) {
+                                    context.getString(
+                                        R.string.error_invalid_link_detail,
+                                        message.preview,
+                                    )
+                                } else {
+                                    context.getString(R.string.error_invalid_link)
+                                }
                             is ScannerMessage.UnknownHitsterCard ->
                                 context.getString(
                                     R.string.error_unknown_hitster_card,
