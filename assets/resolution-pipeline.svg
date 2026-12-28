@@ -24,7 +24,7 @@
   <rect x="38" y="86" width="54" height="18" rx="9" fill="#133826" />
   <text x="65" y="98.5" text-anchor="middle" fill="#4ADE80" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.6">INPUT</text>
   <text x="38" y="126" fill="#F9FAFB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">QR / Share Link</text>
-  <text x="38" y="146" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">CameraX · Share Sheet</text>
+  <text x="38" y="146" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5">CameraX · Share · Manual</text>
 
   <!-- Branch arrows from Input -->
   <path d="M190 124 H210 Q218 124 218 116 V78 Q218 70 226 70 H240 M235 65 L241 70 L235 75" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
