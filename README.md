@@ -7,6 +7,7 @@
 **Scan physical Hitster cards, Spotify QR codes, or YouTube links and play the matched song straight in YouTube Music — zero spoilers, zero API keys.**
 
 [![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-22C55E?style=flat-square&logo=github)](https://github.com/kullik01/qr-music-bridge-android-app/releases/latest)
+[![Maintained? yes](https://img.shields.io/badge/Maintained%3F-yes-22C55E?style=flat-square)](https://github.com/kullik01/qr-music-bridge-android-app/commits/main)
 [![Android CI](https://github.com/kullik01/qr-music-bridge-android-app/actions/workflows/android-ci.yml/badge.svg)](https://github.com/kullik01/qr-music-bridge-android-app/actions/workflows/android-ci.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
@@ -15,7 +16,7 @@
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-38BDF8?style=flat-square)](LICENSE)
 
 <p>
-  <a href="https://github.com/kullik01/qr-music-bridge-android-app/releases/latest"><strong>Download v1.0.0 APK</strong></a>
+  <a href="https://github.com/kullik01/qr-music-bridge-android-app/releases/latest"><strong>⬇️ Download v1.0.0 APK</strong></a>
   &nbsp;·&nbsp;
   <a href="#features">Features</a>
   &nbsp;·&nbsp;
@@ -32,7 +33,7 @@
 
 <div align="center">
 
-| **163 Editions** | **0 API Keys** | **26 MB APK** | **DE & EN** |
+| 🎴 **163 Editions** | 🔑 **0 API Keys** | 📦 **26 MB APK** | 🌍 **DE & EN** |
 |:---:|:---:|:---:|:---:|
 | 48,638 Hitster cards built in offline | Direct playback, no logins or tokens | Minified & signed release build | Auto-localized by phone language |
 
@@ -43,36 +44,36 @@
 
 ---
 
-## Features
+## ✨ Features
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>Offline Hitster Catalog</strong><br />
+      <strong>🎴 Offline Hitster Catalog</strong><br />
       Resolves official <code>hitstergame.com</code> and <code>hitsternordics.com</code> QR cards across 163 editions (48,638 cards) locally—with zero Cloudflare redirects and a verified backup YouTube <code>videoId</code> for every cataloged track.
     </td>
     <td width="50%" valign="top">
-      <strong>Spoiler-Free Hold-to-Reveal</strong><br />
+      <strong>🙈 Spoiler-Free Hold-to-Reveal</strong><br />
       Song title, artist, and release year stay completely hidden until you hold the reveal button (~1.2 s animated ring, with an accessible dialog fallback). Automatically re-hides on the next scan and shows the year for timeline checks.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>Tabletop-Ready Camera Scanner</strong><br />
+      <strong>📷 Tabletop-Ready Camera Scanner</strong><br />
       CameraX + ML Kit (<code>FORMAT_QR_CODE</code> only) ignores neighboring cards outside the center reticle, adds tap-to-focus, pinch-to-zoom (up to 4×), a quick flashlight toggle, and a 5-second duplicate-scan cooldown.
     </td>
     <td width="50%" valign="top">
-      <strong>Universal Music Links &amp; Share Sheet</strong><br />
+      <strong>🎧 Universal Music Links &amp; Share Sheet</strong><br />
       Handles Spotify track URLs, <code>spotify:track:</code> URIs, shortened redirects, direct YouTube / YouTube Music / Rockster QR cards, and Android <strong>Share → QR Music Bridge</strong> links—with automatic browser fallback.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>Persistent Blurred History</strong><br />
+      <strong>🕒 Persistent Blurred History</strong><br />
       Past rounds stay blurred (API 31+) or masked behind placeholder bars (API 26–30) until individually tapped, persist safely in app-private storage across background kills, and reset cleanly with <strong>New game</strong>.
     </td>
     <td width="50%" valign="top">
-      <strong>Manual Card &amp; Link Fallback</strong><br />
+      <strong>⌨️ Manual Card &amp; Link Fallback</strong><br />
       Scratched or glossy card? Tap the keyboard icon in the top bar to enter Hitster shorthand like <code>de 268</code> or <code>de/aaaa0015 3</code>, or paste any Hitster, Spotify, YouTube, or Rockster URL.
     </td>
   </tr>
@@ -80,15 +81,15 @@
 
 ---
 
-## How to Play
+## 🎮 How to Play
 
-| **Point & Scan** | **Flip on Haptic Tick** | **Replay or Reveal** | **Share or Type** |
+| 🎯 **Point & Scan** | 📳 **Flip on Haptic Tick** | 🔁 **Replay or Reveal** | ⌨️ **Share or Type** |
 |:---|:---|:---|:---|
 | Aim the center reticle at a Hitster card or music QR code. Toggle the flashlight in dim rooms. | As soon as you feel the short pulse, flip the card face-down—playback opens in YouTube Music. | Tap **Replay** without spoilers, or hold **Hold to Reveal** once guesses are locked in. | Share tracks from Spotify or type Hitster shorthand via the keyboard button for damaged cards. |
 
 ---
 
-## Supported Cards & Links
+## 🔗 Supported Cards & Links
 
 | Source | Example Input | Behavior |
 |:---|:---|:---|
@@ -100,7 +101,7 @@
 
 ---
 
-## Resolution Pipeline
+## 🔀 Resolution Pipeline
 
 <p align="center">
   <img src="assets/resolution-pipeline.svg" alt="QR Music Bridge Resolution Pipeline showing Hitster offline catalog and Spotify QR links converging into YouTube Music InnerTube search and direct playback" width="100%" />
@@ -120,7 +121,7 @@
 
 ---
 
-## Install on Android
+## 📲 Install on Android
 
 - Download the signed **`qr-music-bridge-v1.0.0.apk`** (`26 MB`) from [**GitHub Releases**](https://github.com/kullik01/qr-music-bridge-android-app/releases/latest) — or grab the debug build from the latest green [**Android CI**](https://github.com/kullik01/qr-music-bridge-android-app/actions/workflows/android-ci.yml) run.
 - Transfer it to your **Android 8.0+** phone, allow installing from your file manager/browser if prompted, and tap to install.
@@ -128,7 +129,7 @@
 
 ---
 
-## Development
+## 🛠️ Development
 
 | Area | Stack & Gates |
 |:---|:---|
@@ -139,7 +140,7 @@
 | **Quality Gates** | Gradle `8.14.2`, **84** JVM unit tests (`JUnit 4`, `MockWebServer`, `coroutines-test`), Spotless (`ktfmt`), Android Lint (`warningsAsErrors`) |
 
 <details>
-<summary><strong>Project Structure</strong></summary>
+<summary><strong>📁 Project Structure</strong></summary>
 
 ```text
 app/src/main/java/com/qrmusicbridge/
@@ -153,7 +154,7 @@ app/src/main/java/com/qrmusicbridge/
 </details>
 
 <details>
-<summary><strong>Build & Test Locally</strong></summary>
+<summary><strong>⚡ Build & Test Locally</strong></summary>
 
 - Prerequisite: **JDK 17–21** (for Gradle `8.14.2`) and **Android SDK Platform 35**.
 
@@ -172,7 +173,7 @@ JAVA_HOME="$HOME/.jdks/temurin-21.0.10" ./gradlew lintDebug testDebugUnitTest as
 </details>
 
 <details>
-<summary><strong>CI, Releases & Catalog Refresh</strong></summary>
+<summary><strong>🚀 CI, Releases & Catalog Refresh</strong></summary>
 
 - **Android CI** ([`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)) — Runs style/header checks, Spotless, Android Lint, all 84 unit tests, and debug APK upload on every push and pull request.
 - **Release APK** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) — Triggered on `v*` tags (e.g., `v1.0.0`); builds, signs with repository secrets (`ANDROID_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`), and publishes the APK to GitHub Releases.
@@ -182,7 +183,7 @@ JAVA_HOME="$HOME/.jdks/temurin-21.0.10" ./gradlew lintDebug testDebugUnitTest as
 
 ---
 
-## Code Style, License & Credits
+## 📜 Code Style, License & Credits
 
 - **Style Guide** — Official [Android / Google Kotlin Style Guide](https://developer.android.com/kotlin/style-guide) (4-space indentation, 100-column limit, braced control flow, ASCII-sorted explicit imports), enforced via [`.editorconfig`](.editorconfig), Spotless (`ktfmt("0.54").kotlinlangStyle()`), and [`.agents/skills/google-style-kotlin-velocity/SKILL.md`](.agents/skills/google-style-kotlin-velocity/SKILL.md).
 - **License** — **BSD 3-Clause License**, Copyright (c) 2026, Hannah Kullik. Every source file carries [`config/license-header.txt`](config/license-header.txt); see [`LICENSE`](LICENSE) for full terms.
