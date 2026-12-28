@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 124" width="960" height="124" role="img" aria-label="Resolution Pipeline: QR or Share Link to URL and Redirects to Spotify Metadata to InnerTube Lookup to YouTube Music">
+  <defs>
+    <linearGradient id="outerBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.75" />
+      <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.8" />
+    </linearGradient>
+    <linearGradient id="bgGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F241D" />
+      <stop offset="50%" stop-color="#11151E" />
+      <stop offset="100%" stop-color="#251117" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer dark container matching banner palette -->
+  <rect x="2" y="2" width="956" height="120" rx="18" fill="url(#bgGlow)" stroke="url(#outerBorder)" stroke-width="1.5" />
+
+  <!-- Stage 1: QR / Share Link -->
+  <rect x="20" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#22C55E" stroke-opacity="0.65" stroke-width="1.25" />
+  <text x="100" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">QR / Share Link</text>
+  <text x="100" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">CameraX · Share Sheet</text>
+
+  <!-- Arrow 1 -->
+  <path d="M186 62 H202 M197 57 L203 62 L197 67" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Stage 2: URL & Redirects -->
+  <rect x="210" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.25" />
+  <text x="290" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">URL &amp; Redirects</text>
+  <text x="290" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">Parser · 10-Hop Walker</text>
+
+  <!-- Arrow 2 -->
+  <path d="M376 62 H392 M387 57 L393 62 L387 67" fill="none" stroke="#A3E635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Stage 3: Spotify Metadata -->
+  <rect x="400" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.25" />
+  <text x="480" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Spotify Metadata</text>
+  <text x="480" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">OpenGraph · oEmbed</text>
+
+  <!-- Arrow 3 -->
+  <path d="M566 62 H582 M577 57 L583 62 L577 67" fill="none" stroke="#FB923C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Stage 4: InnerTube Lookup -->
+  <rect x="590" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#F87171" stroke-opacity="0.65" stroke-width="1.25" />
+  <text x="670" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">InnerTube Lookup</text>
+  <text x="670" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">WEB_REMIX · videoId</text>
+
+  <!-- Arrow 4 -->
+  <path d="M756 62 H772 M767 57 L773 62 L767 67" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Stage 5: YouTube Music -->
+  <rect x="780" y="24" width="160" height="76" rx="12" fill="#151B24" stroke="#EF4444" stroke-opacity="0.75" stroke-width="1.25" />
+  <text x="860" y="56" text-anchor="middle" fill="#F3F4F6" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">YouTube Music</text>
+  <text x="860" y="76" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11">Direct App · Browser</text>
+</svg>

@@ -25,13 +25,7 @@ Native Android app built for music guessing game nights. Scan Spotify or redirec
 
 ## Resolution Pipeline
 
-```mermaid
-flowchart LR
-    A["QR Scan / Shared Link"] --> B["SpotifyUrlParser & Redirect Walker"]
-    B --> C["Spotify OpenGraph + oEmbed Metadata"]
-    C --> D["YouTube Music InnerTube Search"]
-    D --> E["YouTube Music App / Browser"]
-```
+![Resolution Pipeline](assets/resolution-pipeline.svg)
 
 - **`SpotifyUrlParser`** — Normalizes `open.spotify.com/track/*`, localized `/intl-xx/track/*`, `play.spotify.com/track/*`, `spotify:track:*` URIs, and plain-text Share Sheet payloads while rejecting non-track links.
 - **`OkHttpRedirectResolver`** — Steps through HTTP redirect chains manually (up to 10 hops) and intercepts custom `spotify:track:` redirect targets before URL resolution.
