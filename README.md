@@ -20,7 +20,7 @@
   &nbsp;·&nbsp;
   <a href="#features">Features</a>
   &nbsp;·&nbsp;
-  <a href="#supported-cards--links">Supported Formats</a>
+  <a href="#supported-formats">Supported Formats</a>
   &nbsp;·&nbsp;
   <a href="#resolution-pipeline">Pipeline</a>
   &nbsp;·&nbsp;
@@ -43,6 +43,8 @@
 > **Designed for low-light game nights:** Dark-default Material 3 surfaces avoid table glare, an instant haptic tick tells you when to flip the card face-down, and revealing a song always takes a deliberate press-and-hold gesture.
 
 ---
+
+<a id="features"></a>
 
 ## ✨ Features
 
@@ -89,6 +91,8 @@
 
 ---
 
+<a id="supported-formats"></a>
+
 ## 🔗 Supported Cards & Links
 
 | Source | Example Input | Behavior |
@@ -100,6 +104,8 @@
 | **Manual Shorthand** | `de 268`, `de #268`, `de/aaaa0015 3` | Expands automatically to the matching Hitster card URL |
 
 ---
+
+<a id="resolution-pipeline"></a>
 
 ## 🔀 Resolution Pipeline
 
@@ -128,6 +134,8 @@
 - Upgrading from an older debug test build? Uninstall the debug app once before installing the signed release APK; future signed releases update in place.
 
 ---
+
+<a id="development"></a>
 
 ## 🛠️ Development
 
