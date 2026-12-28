@@ -1,3 +1,5 @@
+<a id="top"></a>
+
 ![QR Music Bridge](assets/qr-music-bridge-banner.png)
 
 <div align="center">
@@ -16,8 +18,12 @@
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-38BDF8?style=flat-square)](LICENSE)
 
 <p>
-  <a href="https://github.com/kullik01/qr-music-bridge-android-app/releases/latest"><strong>⬇️ Download v1.0.0 APK</strong></a>
-  &nbsp;·&nbsp;
+  <a href="https://github.com/kullik01/qr-music-bridge-android-app/releases/latest">
+    <img src="https://img.shields.io/badge/Download_APK-v1.0.0_(26_MB)-22C55E?style=for-the-badge&logo=android&logoColor=white" alt="Download QR Music Bridge v1.0.0 APK" />
+  </a>
+</p>
+
+<p>
   <a href="#features">Features</a>
   &nbsp;·&nbsp;
   <a href="#supported-formats">Supported Formats</a>
@@ -25,6 +31,8 @@
   <a href="#resolution-pipeline">Pipeline</a>
   &nbsp;·&nbsp;
   <a href="#development">Development</a>
+  &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a>
 </p>
 
 </div>
@@ -191,8 +199,54 @@ JAVA_HOME="$HOME/.jdks/temurin-21.0.10" ./gradlew lintDebug testDebugUnitTest as
 
 ---
 
+<a id="faq"></a>
+
+## ❓ FAQ & Troubleshooting
+
+<details>
+<summary><strong>Do I need a Spotify account or any API keys?</strong></summary>
+
+No. Physical Hitster cards resolve directly from the bundled offline catalog, Spotify track links use public OpenGraph / oEmbed metadata, and YouTube Music matching uses public InnerTube search—zero developer keys or Spotify login required.
+
+</details>
+
+<details>
+<summary><strong>What happens if YouTube Music isn't installed?</strong></summary>
+
+QR Music Bridge automatically falls back to opening the resolved `https://music.youtube.com/watch?v=...` link in your default web browser.
+
+</details>
+
+<details>
+<summary><strong>Android blocked the APK install or warned about a conflicting signature</strong></summary>
+
+Allow **"Install unknown apps"** for your file manager or browser when prompted. If you previously installed an older debug test build, uninstall it once before installing the signed release APK (`v1.0.0+`); future signed releases update cleanly in place.
+
+</details>
+
+<details>
+<summary><strong>A brand-new Hitster expansion card isn't in the offline catalog yet</strong></summary>
+
+Run the manual [**Refresh Hitster Catalog**](.github/workflows/refresh-hitster-catalog.yml) workflow from the GitHub Actions tab to rebuild `hitster_catalog.dat` from the latest MIT-licensed community dataset and open a pull request automatically.
+
+</details>
+
+---
+
 ## 📜 Code Style, License & Credits
 
 - **Style Guide** — Official [Android / Google Kotlin Style Guide](https://developer.android.com/kotlin/style-guide) (4-space indentation, 100-column limit, braced control flow, ASCII-sorted explicit imports), enforced via [`.editorconfig`](.editorconfig), Spotless (`ktfmt("0.54").kotlinlangStyle()`), and [`.agents/skills/google-style-kotlin-velocity/SKILL.md`](.agents/skills/google-style-kotlin-velocity/SKILL.md).
 - **License** — **BSD 3-Clause License**, Copyright (c) 2026, Hannah Kullik. Every source file carries [`config/license-header.txt`](config/license-header.txt); see [`LICENSE`](LICENSE) for full terms.
 - **Third-Party Data** — The bundled offline Hitster card catalog is compiled from MIT-licensed community playlist datasets; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`scripts/build_hitster_catalog.py`](scripts/build_hitster_catalog.py).
+
+---
+
+<div align="center">
+
+<img src="assets/app-icon.png" alt="QR Music Bridge icon" width="40" />
+
+**QR Music Bridge** — Spoiler-free music guessing game nights on YouTube Music.
+
+[⬆️ Back to top](#top) · [Releases](https://github.com/kullik01/qr-music-bridge-android-app/releases/latest) · [BSD 3-Clause License](LICENSE)
+
+</div>
